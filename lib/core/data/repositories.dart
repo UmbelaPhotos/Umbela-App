@@ -33,6 +33,19 @@ abstract class PhotoRepository {
   Future<void> addToAlbum(String photoId, String albumId);
 }
 
+/// Phone backup: send the vault the photos it lacks.
+abstract class BackupRepository {
+  /// The subset of [hashes] (hex SHA-256 of the files) the vault lacks.
+  Future<List<String>> missing(List<String> hashes);
+
+  /// Uploads one photo. Returns false when the vault already had it.
+  Future<bool> upload({
+    required Uint8List data,
+    required String filename,
+    required DateTime takenAt,
+  });
+}
+
 abstract class PeopleRepository {
   Future<List<Person>> list();
   Future<Person> label(String personId, String name);
@@ -49,6 +62,23 @@ abstract class AlbumRepository {
 
   /// Makes [photoId] the album's picture.
   Future<Album> setCover(String albumId, String photoId);
+}
+
+/// The AI models of the server and what only they can answer.
+abstract class AiRepository {
+  Future<List<AiModel>> models();
+
+  /// Selects the model [modelId] of a single type (empty for the bundled one),
+  /// or turns a detection or classification model on or off.
+  Future<List<AiModel>> setModel(
+    AiModelType type,
+    String modelId, {
+    bool active = true,
+  });
+
+  /// Photos that best match the sentence, best first, among those where every
+  /// one of [personIds] appears.
+  Future<List<Photo>> search(String query, {List<String> personIds = const []});
 }
 
 abstract class PlaceRepository {

@@ -848,6 +848,10 @@ class PhotoDetails extends $pb.GeneratedMessage {
     $core.bool? encryptedAtRest,
     $core.bool? favorite,
     $core.Iterable<FaceInPhoto>? faces,
+    $core.String? title,
+    $core.String? description,
+    $fixnum.Int64? addedAtUnix,
+    $core.Iterable<ModelResults>? modelResults,
   }) {
     final result = PhotoDetails._();
     if (summary != null) result.summary = summary;
@@ -860,6 +864,10 @@ class PhotoDetails extends $pb.GeneratedMessage {
     if (encryptedAtRest != null) result.encryptedAtRest = encryptedAtRest;
     if (favorite != null) result.favorite = favorite;
     if (faces != null) result.faces.addAll(faces);
+    if (title != null) result.title = title;
+    if (description != null) result.description = description;
+    if (addedAtUnix != null) result.addedAtUnix = addedAtUnix;
+    if (modelResults != null) result.modelResults.addAll(modelResults);
     return result;
   }
 
@@ -888,6 +896,11 @@ class PhotoDetails extends $pb.GeneratedMessage {
     ..aOB(9, _omitFieldNames ? '' : 'favorite')
     ..pPM<FaceInPhoto>(10, _omitFieldNames ? '' : 'faces',
         subBuilder: FaceInPhoto.$_createMessage)
+    ..aOS(11, _omitFieldNames ? '' : 'title')
+    ..aOS(12, _omitFieldNames ? '' : 'description')
+    ..aInt64(13, _omitFieldNames ? '' : 'addedAtUnix')
+    ..pPM<ModelResults>(14, _omitFieldNames ? '' : 'modelResults',
+        subBuilder: ModelResults.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -997,6 +1010,321 @@ class PhotoDetails extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(10)
   $pb.PbList<FaceInPhoto> get faces => $_getList(9);
+
+  @$pb.TagNumber(11)
+  $core.String get title => $_getSZ(10);
+  @$pb.TagNumber(11)
+  set title($core.String value) => $_setString(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasTitle() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearTitle() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $core.String get description => $_getSZ(11);
+  @$pb.TagNumber(12)
+  set description($core.String value) => $_setString(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasDescription() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearDescription() => $_clearField(12);
+
+  /// When the photo reached the vault.
+  @$pb.TagNumber(13)
+  $fixnum.Int64 get addedAtUnix => $_getI64(12);
+  @$pb.TagNumber(13)
+  set addedAtUnix($fixnum.Int64 value) => $_setInt64(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasAddedAtUnix() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearAddedAtUnix() => $_clearField(13);
+
+  /// One for each detection or classification model that is on.
+  @$pb.TagNumber(14)
+  $pb.PbList<ModelResults> get modelResults => $_getList(13);
+}
+
+class Detection extends $pb.GeneratedMessage {
+  factory Detection({
+    $core.String? label,
+    $core.double? confidence,
+    $core.double? minX,
+    $core.double? minY,
+    $core.double? maxX,
+    $core.double? maxY,
+  }) {
+    final result = Detection._();
+    if (label != null) result.label = label;
+    if (confidence != null) result.confidence = confidence;
+    if (minX != null) result.minX = minX;
+    if (minY != null) result.minY = minY;
+    if (maxX != null) result.maxX = maxX;
+    if (maxY != null) result.maxY = maxY;
+    return result;
+  }
+
+  Detection._();
+
+  factory Detection.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Detection()..mergeFromBuffer(data, registry);
+  factory Detection.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Detection()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Detection',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: Detection.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'label')
+    ..aD(2, _omitFieldNames ? '' : 'confidence', fieldType: $pb.PbFieldType.OF)
+    ..aD(3, _omitFieldNames ? '' : 'minX', fieldType: $pb.PbFieldType.OF)
+    ..aD(4, _omitFieldNames ? '' : 'minY', fieldType: $pb.PbFieldType.OF)
+    ..aD(5, _omitFieldNames ? '' : 'maxX', fieldType: $pb.PbFieldType.OF)
+    ..aD(6, _omitFieldNames ? '' : 'maxY', fieldType: $pb.PbFieldType.OF)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Detection clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Detection copyWith(void Function(Detection) updates) =>
+      super.copyWith((message) => updates(message as Detection)) as Detection;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use Detection() / Detection.new instead')
+  static Detection create() => Detection._();
+  static $pb.GeneratedMessage $_createMessage() => Detection._();
+  @$core.override
+  Detection createEmptyInstance() => Detection._();
+  @$core.pragma('dart2js:noInline')
+  static Detection getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<Detection>(Detection.$_createMessage);
+  static Detection? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get label => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set label($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasLabel() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearLabel() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.double get confidence => $_getN(1);
+  @$pb.TagNumber(2)
+  set confidence($core.double value) => $_setFloat(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasConfidence() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearConfidence() => $_clearField(2);
+
+  /// The box is relative to the photo: 0 is the top/left edge and 1 the
+  /// bottom/right edge.
+  @$pb.TagNumber(3)
+  $core.double get minX => $_getN(2);
+  @$pb.TagNumber(3)
+  set minX($core.double value) => $_setFloat(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasMinX() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearMinX() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.double get minY => $_getN(3);
+  @$pb.TagNumber(4)
+  set minY($core.double value) => $_setFloat(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasMinY() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearMinY() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.double get maxX => $_getN(4);
+  @$pb.TagNumber(5)
+  set maxX($core.double value) => $_setFloat(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasMaxX() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearMaxX() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.double get maxY => $_getN(5);
+  @$pb.TagNumber(6)
+  set maxY($core.double value) => $_setFloat(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasMaxY() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearMaxY() => $_clearField(6);
+}
+
+class Classification extends $pb.GeneratedMessage {
+  factory Classification({
+    $core.String? label,
+    $core.double? confidence,
+  }) {
+    final result = Classification._();
+    if (label != null) result.label = label;
+    if (confidence != null) result.confidence = confidence;
+    return result;
+  }
+
+  Classification._();
+
+  factory Classification.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Classification()..mergeFromBuffer(data, registry);
+  factory Classification.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Classification()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Classification',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: Classification.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'label')
+    ..aD(2, _omitFieldNames ? '' : 'confidence', fieldType: $pb.PbFieldType.OF)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Classification clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Classification copyWith(void Function(Classification) updates) =>
+      super.copyWith((message) => updates(message as Classification))
+          as Classification;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use Classification() / Classification.new instead')
+  static Classification create() => Classification._();
+  static $pb.GeneratedMessage $_createMessage() => Classification._();
+  @$core.override
+  Classification createEmptyInstance() => Classification._();
+  @$core.pragma('dart2js:noInline')
+  static Classification getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<Classification>(
+          Classification.$_createMessage);
+  static Classification? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get label => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set label($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasLabel() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearLabel() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.double get confidence => $_getN(1);
+  @$pb.TagNumber(2)
+  set confidence($core.double value) => $_setFloat(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasConfidence() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearConfidence() => $_clearField(2);
+}
+
+class ModelResults extends $pb.GeneratedMessage {
+  factory ModelResults({
+    $core.String? modelName,
+    $core.String? type,
+    $core.bool? pending,
+    $core.Iterable<Detection>? detections,
+    $core.Iterable<Classification>? classifications,
+  }) {
+    final result = ModelResults._();
+    if (modelName != null) result.modelName = modelName;
+    if (type != null) result.type = type;
+    if (pending != null) result.pending = pending;
+    if (detections != null) result.detections.addAll(detections);
+    if (classifications != null) result.classifications.addAll(classifications);
+    return result;
+  }
+
+  ModelResults._();
+
+  factory ModelResults.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ModelResults()..mergeFromBuffer(data, registry);
+  factory ModelResults.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ModelResults()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ModelResults',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: ModelResults.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'modelName')
+    ..aOS(2, _omitFieldNames ? '' : 'type')
+    ..aOB(3, _omitFieldNames ? '' : 'pending')
+    ..pPM<Detection>(4, _omitFieldNames ? '' : 'detections',
+        subBuilder: Detection.$_createMessage)
+    ..pPM<Classification>(5, _omitFieldNames ? '' : 'classifications',
+        subBuilder: Classification.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ModelResults clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ModelResults copyWith(void Function(ModelResults) updates) =>
+      super.copyWith((message) => updates(message as ModelResults))
+          as ModelResults;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ModelResults() / ModelResults.new instead')
+  static ModelResults create() => ModelResults._();
+  static $pb.GeneratedMessage $_createMessage() => ModelResults._();
+  @$core.override
+  ModelResults createEmptyInstance() => ModelResults._();
+  @$core.pragma('dart2js:noInline')
+  static ModelResults getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<ModelResults>(
+          ModelResults.$_createMessage);
+  static ModelResults? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get modelName => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set modelName($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasModelName() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearModelName() => $_clearField(1);
+
+  /// detection or classification.
+  @$pb.TagNumber(2)
+  $core.String get type => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set type($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasType() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearType() => $_clearField(2);
+
+  /// The model has not processed the photo yet.
+  @$pb.TagNumber(3)
+  $core.bool get pending => $_getBF(2);
+  @$pb.TagNumber(3)
+  set pending($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasPending() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearPending() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $pb.PbList<Detection> get detections => $_getList(3);
+
+  @$pb.TagNumber(5)
+  $pb.PbList<Classification> get classifications => $_getList(4);
 }
 
 class GetPhotoDetailsRequest extends $pb.GeneratedMessage {
@@ -2652,6 +2980,534 @@ class CreateAlbumResponse extends $pb.GeneratedMessage {
   AlbumSummary ensureAlbum() => $_ensure(0);
 }
 
+class SearchPhotosRequest extends $pb.GeneratedMessage {
+  factory SearchPhotosRequest({
+    $core.String? query,
+    $core.Iterable<$core.String>? personIds,
+    $core.int? limit,
+  }) {
+    final result = SearchPhotosRequest._();
+    if (query != null) result.query = query;
+    if (personIds != null) result.personIds.addAll(personIds);
+    if (limit != null) result.limit = limit;
+    return result;
+  }
+
+  SearchPhotosRequest._();
+
+  factory SearchPhotosRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SearchPhotosRequest()..mergeFromBuffer(data, registry);
+  factory SearchPhotosRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SearchPhotosRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SearchPhotosRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: SearchPhotosRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'query')
+    ..pPS(2, _omitFieldNames ? '' : 'personIds')
+    ..aI(3, _omitFieldNames ? '' : 'limit')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SearchPhotosRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SearchPhotosRequest copyWith(void Function(SearchPhotosRequest) updates) =>
+      super.copyWith((message) => updates(message as SearchPhotosRequest))
+          as SearchPhotosRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use SearchPhotosRequest() / SearchPhotosRequest.new instead')
+  static SearchPhotosRequest create() => SearchPhotosRequest._();
+  static $pb.GeneratedMessage $_createMessage() => SearchPhotosRequest._();
+  @$core.override
+  SearchPhotosRequest createEmptyInstance() => SearchPhotosRequest._();
+  @$core.pragma('dart2js:noInline')
+  static SearchPhotosRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SearchPhotosRequest>(
+          SearchPhotosRequest.$_createMessage);
+  static SearchPhotosRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get query => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set query($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasQuery() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearQuery() => $_clearField(1);
+
+  /// Only photos where every one of these people appears.
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get personIds => $_getList(1);
+
+  /// Max results; 0 means the server default. The server caps it.
+  @$pb.TagNumber(3)
+  $core.int get limit => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set limit($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasLimit() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearLimit() => $_clearField(3);
+}
+
+class SearchHit extends $pb.GeneratedMessage {
+  factory SearchHit({
+    PhotoSummary? photo,
+    $core.double? score,
+  }) {
+    final result = SearchHit._();
+    if (photo != null) result.photo = photo;
+    if (score != null) result.score = score;
+    return result;
+  }
+
+  SearchHit._();
+
+  factory SearchHit.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SearchHit()..mergeFromBuffer(data, registry);
+  factory SearchHit.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SearchHit()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SearchHit',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: SearchHit.$_createMessage)
+    ..aOM<PhotoSummary>(1, _omitFieldNames ? '' : 'photo',
+        subBuilder: PhotoSummary.$_createMessage)
+    ..aD(2, _omitFieldNames ? '' : 'score', fieldType: $pb.PbFieldType.OF)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SearchHit clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SearchHit copyWith(void Function(SearchHit) updates) =>
+      super.copyWith((message) => updates(message as SearchHit)) as SearchHit;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use SearchHit() / SearchHit.new instead')
+  static SearchHit create() => SearchHit._();
+  static $pb.GeneratedMessage $_createMessage() => SearchHit._();
+  @$core.override
+  SearchHit createEmptyInstance() => SearchHit._();
+  @$core.pragma('dart2js:noInline')
+  static SearchHit getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SearchHit>(SearchHit.$_createMessage);
+  static SearchHit? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  PhotoSummary get photo => $_getN(0);
+  @$pb.TagNumber(1)
+  set photo(PhotoSummary value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPhoto() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPhoto() => $_clearField(1);
+  @$pb.TagNumber(1)
+  PhotoSummary ensurePhoto() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  $core.double get score => $_getN(1);
+  @$pb.TagNumber(2)
+  set score($core.double value) => $_setFloat(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasScore() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearScore() => $_clearField(2);
+}
+
+class SearchPhotosResponse extends $pb.GeneratedMessage {
+  factory SearchPhotosResponse({
+    $core.Iterable<SearchHit>? hits,
+  }) {
+    final result = SearchPhotosResponse._();
+    if (hits != null) result.hits.addAll(hits);
+    return result;
+  }
+
+  SearchPhotosResponse._();
+
+  factory SearchPhotosResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SearchPhotosResponse()..mergeFromBuffer(data, registry);
+  factory SearchPhotosResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SearchPhotosResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SearchPhotosResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: SearchPhotosResponse.$_createMessage)
+    ..pPM<SearchHit>(1, _omitFieldNames ? '' : 'hits',
+        subBuilder: SearchHit.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SearchPhotosResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SearchPhotosResponse copyWith(void Function(SearchPhotosResponse) updates) =>
+      super.copyWith((message) => updates(message as SearchPhotosResponse))
+          as SearchPhotosResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use SearchPhotosResponse() / SearchPhotosResponse.new instead')
+  static SearchPhotosResponse create() => SearchPhotosResponse._();
+  static $pb.GeneratedMessage $_createMessage() => SearchPhotosResponse._();
+  @$core.override
+  SearchPhotosResponse createEmptyInstance() => SearchPhotosResponse._();
+  @$core.pragma('dart2js:noInline')
+  static SearchPhotosResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SearchPhotosResponse>(
+          SearchPhotosResponse.$_createMessage);
+  static SearchPhotosResponse? _defaultInstance;
+
+  /// Best match first.
+  @$pb.TagNumber(1)
+  $pb.PbList<SearchHit> get hits => $_getList(0);
+}
+
+class AIModelSummary extends $pb.GeneratedMessage {
+  factory AIModelSummary({
+    $core.String? id,
+    $core.String? name,
+    $core.String? type,
+    $core.bool? active,
+  }) {
+    final result = AIModelSummary._();
+    if (id != null) result.id = id;
+    if (name != null) result.name = name;
+    if (type != null) result.type = type;
+    if (active != null) result.active = active;
+    return result;
+  }
+
+  AIModelSummary._();
+
+  factory AIModelSummary.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AIModelSummary()..mergeFromBuffer(data, registry);
+  factory AIModelSummary.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AIModelSummary()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AIModelSummary',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: AIModelSummary.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'name')
+    ..aOS(3, _omitFieldNames ? '' : 'type')
+    ..aOB(4, _omitFieldNames ? '' : 'active')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AIModelSummary clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AIModelSummary copyWith(void Function(AIModelSummary) updates) =>
+      super.copyWith((message) => updates(message as AIModelSummary))
+          as AIModelSummary;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use AIModelSummary() / AIModelSummary.new instead')
+  static AIModelSummary create() => AIModelSummary._();
+  static $pb.GeneratedMessage $_createMessage() => AIModelSummary._();
+  @$core.override
+  AIModelSummary createEmptyInstance() => AIModelSummary._();
+  @$core.pragma('dart2js:noInline')
+  static AIModelSummary getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<AIModelSummary>(
+          AIModelSummary.$_createMessage);
+  static AIModelSummary? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get name => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set name($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearName() => $_clearField(2);
+
+  /// face_detection, face_embedding, search, detection or classification.
+  @$pb.TagNumber(3)
+  $core.String get type => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set type($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasType() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearType() => $_clearField(3);
+
+  /// Selected (faces and search, one for each type) or turned on (the rest).
+  @$pb.TagNumber(4)
+  $core.bool get active => $_getBF(3);
+  @$pb.TagNumber(4)
+  set active($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasActive() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearActive() => $_clearField(4);
+}
+
+class ListAIModelsRequest extends $pb.GeneratedMessage {
+  factory ListAIModelsRequest() => ListAIModelsRequest._();
+
+  ListAIModelsRequest._();
+
+  factory ListAIModelsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListAIModelsRequest()..mergeFromBuffer(data, registry);
+  factory ListAIModelsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListAIModelsRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListAIModelsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: ListAIModelsRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListAIModelsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListAIModelsRequest copyWith(void Function(ListAIModelsRequest) updates) =>
+      super.copyWith((message) => updates(message as ListAIModelsRequest))
+          as ListAIModelsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use ListAIModelsRequest() / ListAIModelsRequest.new instead')
+  static ListAIModelsRequest create() => ListAIModelsRequest._();
+  static $pb.GeneratedMessage $_createMessage() => ListAIModelsRequest._();
+  @$core.override
+  ListAIModelsRequest createEmptyInstance() => ListAIModelsRequest._();
+  @$core.pragma('dart2js:noInline')
+  static ListAIModelsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListAIModelsRequest>(
+          ListAIModelsRequest.$_createMessage);
+  static ListAIModelsRequest? _defaultInstance;
+}
+
+class ListAIModelsResponse extends $pb.GeneratedMessage {
+  factory ListAIModelsResponse({
+    $core.Iterable<AIModelSummary>? models,
+  }) {
+    final result = ListAIModelsResponse._();
+    if (models != null) result.models.addAll(models);
+    return result;
+  }
+
+  ListAIModelsResponse._();
+
+  factory ListAIModelsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListAIModelsResponse()..mergeFromBuffer(data, registry);
+  factory ListAIModelsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListAIModelsResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListAIModelsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: ListAIModelsResponse.$_createMessage)
+    ..pPM<AIModelSummary>(1, _omitFieldNames ? '' : 'models',
+        subBuilder: AIModelSummary.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListAIModelsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListAIModelsResponse copyWith(void Function(ListAIModelsResponse) updates) =>
+      super.copyWith((message) => updates(message as ListAIModelsResponse))
+          as ListAIModelsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use ListAIModelsResponse() / ListAIModelsResponse.new instead')
+  static ListAIModelsResponse create() => ListAIModelsResponse._();
+  static $pb.GeneratedMessage $_createMessage() => ListAIModelsResponse._();
+  @$core.override
+  ListAIModelsResponse createEmptyInstance() => ListAIModelsResponse._();
+  @$core.pragma('dart2js:noInline')
+  static ListAIModelsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListAIModelsResponse>(
+          ListAIModelsResponse.$_createMessage);
+  static ListAIModelsResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<AIModelSummary> get models => $_getList(0);
+}
+
+class SetAIModelRequest extends $pb.GeneratedMessage {
+  factory SetAIModelRequest({
+    $core.String? type,
+    $core.String? modelId,
+    $core.bool? active,
+  }) {
+    final result = SetAIModelRequest._();
+    if (type != null) result.type = type;
+    if (modelId != null) result.modelId = modelId;
+    if (active != null) result.active = active;
+    return result;
+  }
+
+  SetAIModelRequest._();
+
+  factory SetAIModelRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SetAIModelRequest()..mergeFromBuffer(data, registry);
+  factory SetAIModelRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SetAIModelRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SetAIModelRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: SetAIModelRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'type')
+    ..aOS(2, _omitFieldNames ? '' : 'modelId')
+    ..aOB(3, _omitFieldNames ? '' : 'active')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetAIModelRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetAIModelRequest copyWith(void Function(SetAIModelRequest) updates) =>
+      super.copyWith((message) => updates(message as SetAIModelRequest))
+          as SetAIModelRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use SetAIModelRequest() / SetAIModelRequest.new instead')
+  static SetAIModelRequest create() => SetAIModelRequest._();
+  static $pb.GeneratedMessage $_createMessage() => SetAIModelRequest._();
+  @$core.override
+  SetAIModelRequest createEmptyInstance() => SetAIModelRequest._();
+  @$core.pragma('dart2js:noInline')
+  static SetAIModelRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<SetAIModelRequest>(
+          SetAIModelRequest.$_createMessage);
+  static SetAIModelRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get type => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set type($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasType() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearType() => $_clearField(1);
+
+  /// For search the model is selected, and an empty id selects the bundled one.
+  /// Face models can only be replaced in the server.
+  @$pb.TagNumber(2)
+  $core.String get modelId => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set modelId($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasModelId() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearModelId() => $_clearField(2);
+
+  /// Only for detection and classification: turns the model on or off.
+  @$pb.TagNumber(3)
+  $core.bool get active => $_getBF(2);
+  @$pb.TagNumber(3)
+  set active($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasActive() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearActive() => $_clearField(3);
+}
+
+class SetAIModelResponse extends $pb.GeneratedMessage {
+  factory SetAIModelResponse({
+    $core.Iterable<AIModelSummary>? models,
+  }) {
+    final result = SetAIModelResponse._();
+    if (models != null) result.models.addAll(models);
+    return result;
+  }
+
+  SetAIModelResponse._();
+
+  factory SetAIModelResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SetAIModelResponse()..mergeFromBuffer(data, registry);
+  factory SetAIModelResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SetAIModelResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SetAIModelResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: SetAIModelResponse.$_createMessage)
+    ..pPM<AIModelSummary>(1, _omitFieldNames ? '' : 'models',
+        subBuilder: AIModelSummary.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetAIModelResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetAIModelResponse copyWith(void Function(SetAIModelResponse) updates) =>
+      super.copyWith((message) => updates(message as SetAIModelResponse))
+          as SetAIModelResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use SetAIModelResponse() / SetAIModelResponse.new instead')
+  static SetAIModelResponse create() => SetAIModelResponse._();
+  static $pb.GeneratedMessage $_createMessage() => SetAIModelResponse._();
+  @$core.override
+  SetAIModelResponse createEmptyInstance() => SetAIModelResponse._();
+  @$core.pragma('dart2js:noInline')
+  static SetAIModelResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SetAIModelResponse>(
+          SetAIModelResponse.$_createMessage);
+  static SetAIModelResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<AIModelSummary> get models => $_getList(0);
+}
+
 class ListPlacesRequest extends $pb.GeneratedMessage {
   factory ListPlacesRequest() => ListPlacesRequest._();
 
@@ -2745,6 +3601,267 @@ class ListPlacesResponse extends $pb.GeneratedMessage {
   $pb.PbList<PlaceSummary> get places => $_getList(0);
 }
 
+class FilterNewPhotosRequest extends $pb.GeneratedMessage {
+  factory FilterNewPhotosRequest({
+    $core.Iterable<$core.String>? hashes,
+  }) {
+    final result = FilterNewPhotosRequest._();
+    if (hashes != null) result.hashes.addAll(hashes);
+    return result;
+  }
+
+  FilterNewPhotosRequest._();
+
+  factory FilterNewPhotosRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      FilterNewPhotosRequest()..mergeFromBuffer(data, registry);
+  factory FilterNewPhotosRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      FilterNewPhotosRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'FilterNewPhotosRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: FilterNewPhotosRequest.$_createMessage)
+    ..pPS(1, _omitFieldNames ? '' : 'hashes')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  FilterNewPhotosRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  FilterNewPhotosRequest copyWith(
+          void Function(FilterNewPhotosRequest) updates) =>
+      super.copyWith((message) => updates(message as FilterNewPhotosRequest))
+          as FilterNewPhotosRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use FilterNewPhotosRequest() / FilterNewPhotosRequest.new instead')
+  static FilterNewPhotosRequest create() => FilterNewPhotosRequest._();
+  static $pb.GeneratedMessage $_createMessage() => FilterNewPhotosRequest._();
+  @$core.override
+  FilterNewPhotosRequest createEmptyInstance() => FilterNewPhotosRequest._();
+  @$core.pragma('dart2js:noInline')
+  static FilterNewPhotosRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<FilterNewPhotosRequest>(
+          FilterNewPhotosRequest.$_createMessage);
+  static FilterNewPhotosRequest? _defaultInstance;
+
+  /// Hex SHA-256 of the original files.
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get hashes => $_getList(0);
+}
+
+class FilterNewPhotosResponse extends $pb.GeneratedMessage {
+  factory FilterNewPhotosResponse({
+    $core.Iterable<$core.String>? missing,
+  }) {
+    final result = FilterNewPhotosResponse._();
+    if (missing != null) result.missing.addAll(missing);
+    return result;
+  }
+
+  FilterNewPhotosResponse._();
+
+  factory FilterNewPhotosResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      FilterNewPhotosResponse()..mergeFromBuffer(data, registry);
+  factory FilterNewPhotosResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      FilterNewPhotosResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'FilterNewPhotosResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: FilterNewPhotosResponse.$_createMessage)
+    ..pPS(1, _omitFieldNames ? '' : 'missing')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  FilterNewPhotosResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  FilterNewPhotosResponse copyWith(
+          void Function(FilterNewPhotosResponse) updates) =>
+      super.copyWith((message) => updates(message as FilterNewPhotosResponse))
+          as FilterNewPhotosResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use FilterNewPhotosResponse() / FilterNewPhotosResponse.new instead')
+  static FilterNewPhotosResponse create() => FilterNewPhotosResponse._();
+  static $pb.GeneratedMessage $_createMessage() => FilterNewPhotosResponse._();
+  @$core.override
+  FilterNewPhotosResponse createEmptyInstance() => FilterNewPhotosResponse._();
+  @$core.pragma('dart2js:noInline')
+  static FilterNewPhotosResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<FilterNewPhotosResponse>(
+          FilterNewPhotosResponse.$_createMessage);
+  static FilterNewPhotosResponse? _defaultInstance;
+
+  /// The subset of hashes the vault does not have yet.
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get missing => $_getList(0);
+}
+
+class UploadPhotoRequest extends $pb.GeneratedMessage {
+  factory UploadPhotoRequest({
+    $core.List<$core.int>? data,
+    $core.String? filename,
+    $fixnum.Int64? capturedAtUnix,
+  }) {
+    final result = UploadPhotoRequest._();
+    if (data != null) result.data = data;
+    if (filename != null) result.filename = filename;
+    if (capturedAtUnix != null) result.capturedAtUnix = capturedAtUnix;
+    return result;
+  }
+
+  UploadPhotoRequest._();
+
+  factory UploadPhotoRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UploadPhotoRequest()..mergeFromBuffer(data, registry);
+  factory UploadPhotoRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UploadPhotoRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'UploadPhotoRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: UploadPhotoRequest.$_createMessage)
+    ..a<$core.List<$core.int>>(
+        1, _omitFieldNames ? '' : 'data', $pb.PbFieldType.OY)
+    ..aOS(2, _omitFieldNames ? '' : 'filename')
+    ..aInt64(3, _omitFieldNames ? '' : 'capturedAtUnix')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UploadPhotoRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UploadPhotoRequest copyWith(void Function(UploadPhotoRequest) updates) =>
+      super.copyWith((message) => updates(message as UploadPhotoRequest))
+          as UploadPhotoRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use UploadPhotoRequest() / UploadPhotoRequest.new instead')
+  static UploadPhotoRequest create() => UploadPhotoRequest._();
+  static $pb.GeneratedMessage $_createMessage() => UploadPhotoRequest._();
+  @$core.override
+  UploadPhotoRequest createEmptyInstance() => UploadPhotoRequest._();
+  @$core.pragma('dart2js:noInline')
+  static UploadPhotoRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<UploadPhotoRequest>(
+          UploadPhotoRequest.$_createMessage);
+  static UploadPhotoRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.List<$core.int> get data => $_getN(0);
+  @$pb.TagNumber(1)
+  set data($core.List<$core.int> value) => $_setBytes(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasData() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearData() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get filename => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set filename($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasFilename() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearFilename() => $_clearField(2);
+
+  /// Used only when the file has no EXIF date.
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get capturedAtUnix => $_getI64(2);
+  @$pb.TagNumber(3)
+  set capturedAtUnix($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasCapturedAtUnix() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearCapturedAtUnix() => $_clearField(3);
+}
+
+class UploadPhotoResponse extends $pb.GeneratedMessage {
+  factory UploadPhotoResponse({
+    $core.String? photoId,
+    $core.bool? duplicate,
+  }) {
+    final result = UploadPhotoResponse._();
+    if (photoId != null) result.photoId = photoId;
+    if (duplicate != null) result.duplicate = duplicate;
+    return result;
+  }
+
+  UploadPhotoResponse._();
+
+  factory UploadPhotoResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UploadPhotoResponse()..mergeFromBuffer(data, registry);
+  factory UploadPhotoResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UploadPhotoResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'UploadPhotoResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: UploadPhotoResponse.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'photoId')
+    ..aOB(2, _omitFieldNames ? '' : 'duplicate')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UploadPhotoResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UploadPhotoResponse copyWith(void Function(UploadPhotoResponse) updates) =>
+      super.copyWith((message) => updates(message as UploadPhotoResponse))
+          as UploadPhotoResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use UploadPhotoResponse() / UploadPhotoResponse.new instead')
+  static UploadPhotoResponse create() => UploadPhotoResponse._();
+  static $pb.GeneratedMessage $_createMessage() => UploadPhotoResponse._();
+  @$core.override
+  UploadPhotoResponse createEmptyInstance() => UploadPhotoResponse._();
+  @$core.pragma('dart2js:noInline')
+  static UploadPhotoResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<UploadPhotoResponse>(
+          UploadPhotoResponse.$_createMessage);
+  static UploadPhotoResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get photoId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set photoId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPhotoId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPhotoId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get duplicate => $_getBF(1);
+  @$pb.TagNumber(2)
+  set duplicate($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasDuplicate() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearDuplicate() => $_clearField(2);
+}
+
 class PhotoServiceApi {
   final $pb.RpcClient _client;
 
@@ -2819,6 +3936,30 @@ class PhotoServiceApi {
           $pb.ClientContext? ctx, ListPlacesRequest request) =>
       _client.invoke<ListPlacesResponse>(
           ctx, 'PhotoService', 'ListPlaces', request, ListPlacesResponse());
+  $async.Future<SearchPhotosResponse> searchPhotos(
+          $pb.ClientContext? ctx, SearchPhotosRequest request) =>
+      _client.invoke<SearchPhotosResponse>(
+          ctx, 'PhotoService', 'SearchPhotos', request, SearchPhotosResponse());
+
+  /// The models added by the user, and which ones are in use.
+  $async.Future<ListAIModelsResponse> listAIModels(
+          $pb.ClientContext? ctx, ListAIModelsRequest request) =>
+      _client.invoke<ListAIModelsResponse>(
+          ctx, 'PhotoService', 'ListAIModels', request, ListAIModelsResponse());
+  $async.Future<SetAIModelResponse> setAIModel(
+          $pb.ClientContext? ctx, SetAIModelRequest request) =>
+      _client.invoke<SetAIModelResponse>(
+          ctx, 'PhotoService', 'SetAIModel', request, SetAIModelResponse());
+
+  /// Phone backup: ask which hashes the vault lacks, then upload those.
+  $async.Future<FilterNewPhotosResponse> filterNewPhotos(
+          $pb.ClientContext? ctx, FilterNewPhotosRequest request) =>
+      _client.invoke<FilterNewPhotosResponse>(ctx, 'PhotoService',
+          'FilterNewPhotos', request, FilterNewPhotosResponse());
+  $async.Future<UploadPhotoResponse> uploadPhoto(
+          $pb.ClientContext? ctx, UploadPhotoRequest request) =>
+      _client.invoke<UploadPhotoResponse>(
+          ctx, 'PhotoService', 'UploadPhoto', request, UploadPhotoResponse());
 }
 
 const $core.bool _omitFieldNames =

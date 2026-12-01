@@ -3,96 +3,243 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
+import '../storage/secure_storage.dart';
+import '../storage/timeline_cache.dart';
 import 'pairing.dart';
+import 'profile.dart';
 
 class SecurityState {
   const SecurityState({
-    this.pairing,
+    this.profiles = const [],
+    this.activeId,
     this.biometric = true,
-    this.kekStored = false,
+    this.defaultBridges = const [],
   });
 
-  final PairingData? pairing;
+  final List<Profile> profiles;
 
-  /// ON: KEK behind biometrics, asked every time, app locks in background.
-  /// OFF: KEK stored without biometrics, never locks.
+  /// The profile being used (or about to be unlocked): the last one used.
+  final String? activeId;
+
+  /// ON: KEKs behind biometrics, asked once per session, app locks in
+  /// background. OFF: KEKs stored without biometrics, never locks.
   final bool biometric;
-  final bool kekStored;
+
+  /// Bridges for every profile that has none of its own, and for a server
+  /// that is still being paired.
+  final List<String> defaultBridges;
+
+  /// What Tor should use for [profile] (null: a profile not saved yet).
+  List<String> bridgesFor(Profile? profile) =>
+      profile != null && profile.bridges.isNotEmpty
+      ? profile.bridges
+      : defaultBridges;
+
+  Profile? get active {
+    for (final p in profiles) {
+      if (p.id == activeId) return p;
+    }
+    return null;
+  }
+
+  PairingData? get pairing => active?.pairing;
+  bool get kekStored => active?.kekStored ?? false;
 
   SecurityState copyWith({
-    PairingData? pairing,
+    List<Profile>? profiles,
+    String? activeId,
+    bool clearActive = false,
     bool? biometric,
-    bool? kekStored,
+    List<String>? defaultBridges,
   }) => SecurityState(
-    pairing: pairing ?? this.pairing,
+    profiles: profiles ?? this.profiles,
+    activeId: clearActive ? null : activeId ?? this.activeId,
     biometric: biometric ?? this.biometric,
-    kekStored: kekStored ?? this.kekStored,
+    defaultBridges: defaultBridges ?? this.defaultBridges,
   );
 }
 
 class SecurityController extends AsyncNotifier<SecurityState> {
+  /// Every profile's KEK, in RAM from the first read until the app locks:
+  /// that is what makes one biometric prompt enough for the whole session.
+  Map<String, Uint8List>? _keks;
+
   @override
   Future<SecurityState> build() async {
     final store = ref.read(secureStoreProvider);
+    final profiles = await store.readProfiles();
+    final saved = await store.readActiveId();
+    final active = profiles.any((p) => p.id == saved)
+        ? saved
+        : profiles.isEmpty
+        ? null
+        : profiles.first.id;
+    ref.onDispose(wipeKeks);
     return SecurityState(
-      pairing: await store.readPairing(),
+      profiles: profiles,
+      activeId: active,
       biometric: await store.readBiometric(),
-      kekStored: await store.readKekStored(),
+      defaultBridges: await store.readDefaultBridges(),
     );
   }
 
   SecurityState get _s => state.value ?? const SecurityState();
+  SecureStore get _store => ref.read(secureStoreProvider);
 
-  Future<void> pair(PairingData data) async {
-    final previous = _s.pairing;
-    // A different server means the old KEK is useless.
-    if (previous != null && previous != data) await _forgetKek();
-    await ref.read(secureStoreProvider).savePairing(data);
-    state = AsyncData(
-      _s.copyWith(pairing: data, kekStored: previous == data ? null : false),
+  Future<void> _save(SecurityState next) async {
+    await _store.saveProfiles(next.profiles);
+    await _store.saveActiveId(next.activeId);
+    state = AsyncData(next);
+  }
+
+  /// Adds a paired server as a profile (named after its user) and makes it the active one.
+  Future<Profile> addProfile({
+    required String name,
+    required ProfileColor color,
+    required PairingData pairing,
+  }) async {
+    final profile = Profile(
+      id: Profile.newId(),
+      name: name.trim(),
+      color: color,
+      pairing: pairing,
+    );
+    await _save(
+      _s.copyWith(profiles: [..._s.profiles, profile], activeId: profile.id),
+    );
+    return profile;
+  }
+
+  Future<void> setActive(String id) async {
+    if (id == _s.activeId || !_s.profiles.any((p) => p.id == id)) return;
+    await _save(_s.copyWith(activeId: id));
+  }
+
+  /// Saves [profileId]'s bridges. With [makeDefault] the same list also
+  /// becomes the default for profiles that have none.
+  Future<void> setBridges(
+    String profileId,
+    List<String> lines, {
+    bool makeDefault = false,
+  }) async {
+    if (makeDefault) await _store.saveDefaultBridges(lines);
+    await _save(
+      _s.copyWith(
+        profiles: [
+          for (final p in _s.profiles)
+            p.id == profileId ? p.copyWith(bridges: lines) : p,
+        ],
+        defaultBridges: makeDefault ? lines : null,
+      ),
     );
   }
 
-  Future<void> storeKek(Uint8List kek, {required bool biometric}) async {
-    await ref.read(kekVaultProvider).write(kek, biometric: biometric);
-    final store = ref.read(secureStoreProvider);
-    await store.saveBiometric(biometric);
-    await store.saveKekStored(true);
-    state = AsyncData(_s.copyWith(biometric: biometric, kekStored: true));
+  // --- KEKs -------------------------------------------------------------
+
+  /// Reads the vault once per session (this is the biometric prompt).
+  Future<Map<String, Uint8List>> _loaded() async {
+    final cached = _keks;
+    if (cached != null) return cached;
+    // Nothing saved yet: nothing to read, so no biometric prompt either.
+    if (!_s.profiles.any((p) => p.kekStored)) return _keks = {};
+    final read =
+        await ref.read(kekVaultProvider).read(biometric: _s.biometric) ?? {};
+    // A KEK saved by the single-server app belongs to the migrated profile.
+    final legacy = read.remove(legacyKekId);
+    if (legacy != null && _s.profiles.isNotEmpty) {
+      read[_s.profiles.first.id] = legacy;
+    }
+    return _keks = read;
   }
 
-  /// Moves the stored KEK between biometric and plain storage.
+  Future<void> _flush() async {
+    final vault = ref.read(kekVaultProvider);
+    final keks = _keks ?? {};
+    if (keks.isEmpty) return vault.delete();
+    await vault.write(keks, biometric: _s.biometric);
+  }
+
+  Future<void> _setStored(String id, bool stored) async {
+    final profiles = [
+      for (final p in _s.profiles)
+        p.id == id ? p.copyWith(kekStored: stored) : p,
+    ];
+    await _save(_s.copyWith(profiles: profiles));
+  }
+
+  Future<void> storeKek(
+    String id,
+    Uint8List kek, {
+    required bool biometric,
+  }) async {
+    // Switching mode re-saves every profile's KEK in the new storage.
+    final keks = await _loaded();
+    keks[id] = Uint8List.fromList(kek);
+    await _store.saveBiometric(biometric);
+    state = AsyncData(_s.copyWith(biometric: biometric));
+    await _flush();
+    await _setStored(id, true);
+  }
+
+  /// A copy of [id]'s KEK, or null if none is stored. The first call of a
+  /// session may show the biometric prompt; later ones are silent.
+  Future<Uint8List?> readKek(String id) async {
+    final kek = (await _loaded())[id];
+    return kek == null ? null : Uint8List.fromList(kek);
+  }
+
+  /// Moves every stored KEK between biometric and plain storage.
   Future<void> setBiometric(bool value) async {
     if (value == _s.biometric) return;
-    final vault = ref.read(kekVaultProvider);
-    if (_s.kekStored) {
-      final kek = await vault.read(biometric: _s.biometric);
-      if (kek != null) {
-        await vault.write(kek, biometric: value);
-        kek.fillRange(0, kek.length, 0);
-      }
+    if (_s.profiles.any((p) => p.kekStored)) {
+      await _loaded();
+      state = AsyncData(_s.copyWith(biometric: value));
+      await _flush();
     }
-    await ref.read(secureStoreProvider).saveBiometric(value);
+    await _store.saveBiometric(value);
     state = AsyncData(_s.copyWith(biometric: value));
   }
 
-  Future<Uint8List?> readKek() =>
-      ref.read(kekVaultProvider).read(biometric: _s.biometric);
-
   /// The stored KEK no longer opens the server (e.g. password changed).
-  Future<void> forgetKek() => _forgetKek();
-
-  Future<void> _forgetKek() async {
-    await ref.read(kekVaultProvider).delete();
-    await ref.read(secureStoreProvider).saveKekStored(false);
-    state = AsyncData(_s.copyWith(kekStored: false));
+  Future<void> forgetKek(String id) async {
+    final keks = await _loaded();
+    keks.remove(id)?.fillRange(0, 32, 0);
+    await _flush();
+    await _setStored(id, false);
   }
 
-  Future<void> unlink() async {
-    await ref.read(kekVaultProvider).delete();
-    await ref.read(secureStoreProvider).clear();
-    await ref.read(timelineCacheProvider).clear();
-    state = const AsyncData(SecurityState());
+  /// Drops the in-memory KEKs (the app locked); the next unlock reads the
+  /// vault, and so asks for biometrics, again.
+  void wipeKeks() {
+    final keks = _keks;
+    if (keks == null) return;
+    for (final k in keks.values) {
+      k.fillRange(0, k.length, 0);
+    }
+    _keks = null;
+  }
+
+  /// Removes a profile from the phone: its KEK, its cached timeline, its row.
+  Future<void> removeProfile(String id) async {
+    final profile = _s.profiles.where((p) => p.id == id).firstOrNull;
+    if (profile == null) return;
+    if (profile.kekStored) {
+      final keks = await _loaded();
+      keks.remove(id)?.fillRange(0, 32, 0);
+      await _flush();
+    }
+    await TimelineCache(profileId: id).clear();
+    final left = _s.profiles.where((p) => p.id != id).toList();
+    final active = _s.activeId == id
+        ? (left.isEmpty ? null : left.first.id)
+        : _s.activeId;
+    await _save(
+      _s.copyWith(
+        profiles: left,
+        activeId: active,
+        clearActive: active == null,
+      ),
+    );
   }
 }
 

@@ -22,12 +22,16 @@ class ConnectClientManager {
     required this.tor,
     required String? Function() sessionToken,
     required void Function() onUnauthenticated,
+    void Function(bool reachable)? onReachable,
   }) : _sessionToken = sessionToken,
-       _onUnauthenticated = onUnauthenticated;
+       _onUnauthenticated = onUnauthenticated,
+       _onReachable = onReachable;
 
   final TorProxyService tor;
   final String? Function() _sessionToken;
   final void Function() _onUnauthenticated;
+  final void Function(bool reachable)? _onReachable;
+  bool _reachable = false;
 
   protocol.Transport? _transport;
   io.HttpClient? _http;
@@ -67,6 +71,12 @@ class ConnectClientManager {
         sessionInterceptor(
           token: _sessionToken,
           onUnauthenticated: _onUnauthenticated,
+          // First answer from the onion: Tor and the server are both live.
+          onSuccess: () {
+            if (_reachable) return;
+            _reachable = true;
+            _onReachable?.call(true);
+          },
         ),
       ],
     );
@@ -96,7 +106,11 @@ class ConnectClientManager {
   AuthServiceClient get auth => AuthServiceClient(_t);
   PhotoServiceClient get photos => PhotoServiceClient(_t);
 
-  void close() {
+  void close({bool notify = true}) {
+    if (_reachable) {
+      _reachable = false;
+      if (notify) _onReachable?.call(false);
+    }
     _http?.close(force: true);
     _http = null;
     _transport = null;

@@ -1,12 +1,19 @@
 import 'dart:typed_data';
 
+import 'package:connectrpc/connect.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:umbela_app/app/app.dart';
+import 'package:umbela_app/core/data/mock_repositories.dart';
 import 'package:umbela_app/core/data/models.dart';
+import 'package:umbela_app/core/data/repositories.dart';
+import 'package:umbela_app/core/security/pairing.dart';
 import 'package:umbela_app/core/providers.dart';
+import 'package:umbela_app/core/security/profile.dart';
+import 'package:umbela_app/core/security/security_controller.dart';
 import 'package:umbela_app/core/security/kek_deriver.dart';
 import 'package:umbela_app/core/storage/secure_storage.dart';
 import 'package:umbela_app/core/widgets/common.dart';
@@ -15,29 +22,55 @@ import 'package:umbela_app/features/auth/presentation/login_screen.dart';
 
 class FastDeriver implements KekDeriver {
   @override
-  Future<Uint8List> derive(String password, Uint8List salt) async =>
-      Uint8List.fromList(List.filled(32, password.length));
+  Future<Uint8List> derive(
+    String username,
+    String password,
+    Uint8List salt,
+  ) async => Uint8List.fromList(List.filled(32, password.length));
+}
+
+/// The server is unreachable for the first [failures] unlock attempts.
+class FlakyAuth extends MockAuthRepository {
+  FlakyAuth(this.failures);
+  int failures;
+  int attempts = 0;
+
+  @override
+  Future<UnlockResult> unlock({
+    required PairingData server,
+    required Uint8List kek,
+  }) async {
+    attempts++;
+    if (failures-- > 0) throw ConnectException(Code.unavailable, 'tor');
+    return super.unlock(server: server, kek: kek);
+  }
 }
 
 class MemoryVault implements KekVault {
-  Uint8List? kek;
+  Map<String, Uint8List>? keks;
   bool? biometric;
   int reads = 0;
 
+  /// The only KEK, for the tests that use a single profile.
+  Uint8List? get kek => keks?.values.firstOrNull;
+
   @override
-  Future<void> write(Uint8List value, {required bool biometric}) async {
-    kek = Uint8List.fromList(value);
+  Future<void> write(
+    Map<String, Uint8List> value, {
+    required bool biometric,
+  }) async {
+    keks = {for (final e in value.entries) e.key: Uint8List.fromList(e.value)};
     this.biometric = biometric;
   }
 
   @override
-  Future<Uint8List?> read({required bool biometric}) async {
+  Future<Map<String, Uint8List>?> read({required bool biometric}) async {
     reads++;
-    return kek == null ? null : Uint8List.fromList(kek!);
+    return keks == null ? null : {...keks!};
   }
 
   @override
-  Future<void> delete() async => kek = null;
+  Future<void> delete() async => keks = null;
 }
 
 class Harness {
@@ -49,24 +82,30 @@ class Harness {
 Future<Harness> _pumpApp(
   WidgetTester tester, {
   Map<String, String> stored = const {},
-  Uint8List? vaultKek,
+  Map<String, Uint8List>? vaultKeks,
+  List<Override> overrides = const [],
+  // The avatar spins for as long as the server is unreachable: nothing settles.
+  bool settle = true,
 }) async {
   FlutterSecureStorage.setMockInitialValues({...stored});
   tester.view.physicalSize = const Size(900, 1900);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
-  final vault = MemoryVault()..kek = vaultKek;
+  final vault = MemoryVault()..keks = vaultKeks;
   final container = ProviderContainer(
     overrides: [
       kekDeriverProvider.overrideWithValue(FastDeriver()),
       kekVaultProvider.overrideWithValue(vault),
+      ...overrides,
     ],
   );
   addTearDown(container.dispose);
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: const UmbelaApp()),
   );
-  await tester.pumpAndSettle();
+  settle
+      ? await tester.pumpAndSettle()
+      : await tester.pump(const Duration(seconds: 1));
   return Harness(container, vault);
 }
 
@@ -75,7 +114,12 @@ Future<void> _pair(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _login(WidgetTester tester, {String password = 'secret'}) async {
+Future<void> _login(
+  WidgetTester tester, {
+  String username = 'juan',
+  String password = 'secret',
+}) async {
+  await tester.enterText(find.byKey(const ValueKey('field-user')), username);
   await tester.enterText(find.byKey(const ValueKey('field-pass')), password);
   await tester.pump();
   await tester.tap(find.text('Iniciar sesión').last);
@@ -99,14 +143,21 @@ void main() {
   ) async {
     await _pumpApp(tester);
     expect(find.text('Escanear QR'), findsOneWidget);
-    expect(find.byType(TextField), findsNothing);
+    // No profile yet: nothing but the QR button.
+    expect(find.byKey(const ValueKey('field-name')), findsNothing);
+    expect(find.byKey(const ValueKey('color-blue')), findsNothing);
+    expect(find.byKey(const ValueKey('profile-row')), findsNothing);
+    expect(find.byKey(const ValueKey('field-pass')), findsNothing);
     expect(find.text('Iniciar sesión'), findsNothing);
 
     await _pair(tester);
-    expect(find.byType(TextField), findsOneWidget);
+    expect(find.byKey(const ValueKey('field-pass')), findsOneWidget);
+    expect(find.byKey(const ValueKey('field-name')), findsNothing);
+    // The colour is asked after the scan, and nothing is saved until the login.
+    expect(find.byKey(const ValueKey('color-blue')), findsOneWidget);
     expect(find.text('Contraseña'), findsOneWidget);
     expect(find.text('miservidor.onion'), findsNothing);
-    expect(find.text('Usuario'), findsNothing);
+    expect(find.byKey(const ValueKey('field-user')), findsOneWidget);
     expect(find.byKey(const ValueKey('switch-biometric')), findsOneWidget);
   });
 
@@ -199,10 +250,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Añadida a'), findsOneWidget);
 
+    // The same from the details sheet: pull it up, then use its action row.
+    await tester.pump(const Duration(seconds: 5)); // the first toast goes away
+    await tester.drag(
+      find.byKey(const ValueKey('viewer-sheet-handle')),
+      const Offset(0, -600),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Agregar a álbum').last);
+    await tester.tap(find.text('Agregar a álbum').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('sheet-new-album')), findsOneWidget);
+    await tester.tap(find.byType(ListTile).at(1));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Añadida a'), findsOneWidget);
+    expect(find.byKey(const ValueKey('viewer-title')), findsOneWidget);
+    expect(find.text('Dimensiones'), findsOneWidget);
+    expect(find.text('AES-256'), findsNothing);
+
     // Delete asks first; cancelling keeps the viewer open.
     await tester.tap(find.byKey(const ValueKey('viewer-more')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Eliminar'));
+    await tester.tap(find.widgetWithText(PopupMenuItem<String>, 'Eliminar'));
     await tester.pumpAndSettle();
     expect(find.text('¿Eliminar esta foto?'), findsOneWidget);
     await tester.tap(find.text('Cancelar'));
@@ -212,7 +281,7 @@ void main() {
     // Confirming deletes it and leaves the viewer.
     await tester.tap(find.byKey(const ValueKey('viewer-more')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Eliminar'));
+    await tester.tap(find.widgetWithText(PopupMenuItem<String>, 'Eliminar'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('confirm-delete')));
     await tester.pumpAndSettle();
@@ -338,9 +407,8 @@ void main() {
     expect(find.text('Álbumes donde aparece'), findsOneWidget);
   });
 
-  testWidgets('security sheet opens above the tab bar and logs out', (
-    tester,
-  ) async {
+  testWidgets('security sheet opens above the tab bar; removing the profile '
+      'asks first and returns to the QR step', (tester) async {
     final h = await _pumpApp(tester);
     await _pair(tester);
     await _login(tester);
@@ -348,13 +416,64 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('settings')));
     await tester.pumpAndSettle();
     expect(find.text('Seguridad'), findsOneWidget);
+    expect(find.text('juan'), findsOneWidget);
     expect(find.byKey(const ValueKey('tab-Fotos')).hitTestable(), findsNothing);
 
-    await tester.tap(find.text('Cerrar sesión'));
+    await tester.tap(find.byKey(const ValueKey('sheet-remove-profile')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-remove-profile')));
     await tester.pumpAndSettle();
     expect(h.container.read(sessionTokenProvider), isNull);
     expect(h.vault.kek, isNull);
     expect(find.text('Escanear QR'), findsOneWidget);
+  });
+
+  testWidgets('two profiles: switch from the sheet, pick on the landing, '
+      'one biometric read for the whole session', (tester) async {
+    final h = await _pumpApp(tester);
+    await _pair(tester);
+    await _login(tester);
+    final first = h.container.read(securityProvider).value!.active!;
+    expect(first.name, 'juan');
+
+    // "Cambiar de perfil" lands on the landing page with the profile row.
+    await tester.tap(find.byKey(const ValueKey('settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sheet-switch-profile')));
+    await tester.pumpAndSettle();
+    expect(h.container.read(sessionTokenProvider), isNull);
+    expect(find.byKey(const ValueKey('profile-row')), findsOneWidget);
+    expect(find.text('Hoy'), findsNothing);
+
+    // "+" opens the scanner straight away (the demo skips the camera); the
+    // colour comes after, and nothing is saved until the login works.
+    await tester.tap(find.byKey(const ValueKey('profile-add')));
+    await tester.pumpAndSettle();
+    expect(h.container.read(securityProvider).value!.profiles.length, 1);
+    await tester.tap(find.byKey(const ValueKey('color-red')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('field-pass')), findsOneWidget);
+    await _login(tester, username: 'maria', password: 'other');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    final second = h.container.read(securityProvider).value!.active!;
+    expect(second.name, 'maria');
+    expect(second.color, ProfileColor.red);
+    expect(find.text('Hoy'), findsOneWidget);
+    expect(h.vault.keks!.keys, {first.id, second.id});
+
+    // Back to the landing and into the first profile: no extra vault read.
+    final reads = h.vault.reads;
+    await tester.tap(find.byKey(const ValueKey('settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sheet-switch-profile')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('profile-${first.id}')));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(h.vault.reads, reads);
+    expect(h.container.read(securityProvider).value!.activeId, first.id);
+    expect(h.container.read(sessionTokenProvider), isNotNull);
+    expect(find.text('Hoy'), findsOneWidget);
   });
 
   testWidgets('tabs switch and album chip goes to Álbumes', (tester) async {
@@ -421,22 +540,104 @@ void main() {
     expect(find.text('Hoy'), findsOneWidget);
   });
 
-  testWidgets('returning user is unlocked from the stored KEK, no password', (
+  Map<String, String> storedProfiles(List<Profile> profiles, String active) => {
+    'profiles': Profile.encodeAll(profiles),
+    'active_profile': active,
+    'biometric': 'true',
+  };
+
+  Profile profile(String id, String name, ProfileColor color) => Profile(
+    id: id,
+    name: name,
+    color: color,
+    pairing: demoPairing(),
+    kekStored: true,
+  );
+
+  testWidgets('returning user opens the last used profile, no password', (
     tester,
   ) async {
-    final pairing = demoPairing();
+    final a = profile('a', 'Casa', ProfileColor.green);
+    final b = profile('b', 'Trabajo', ProfileColor.gray);
     final h = await _pumpApp(
       tester,
-      stored: {
-        'pairing': pairing.toJson(),
-        'biometric': 'true',
-        'kek_stored': 'true',
+      stored: storedProfiles([a, b], 'b'),
+      vaultKeks: {
+        'a': Uint8List.fromList(List.filled(32, 1)),
+        'b': Uint8List.fromList(List.filled(32, 2)),
       },
-      vaultKek: Uint8List.fromList(List.filled(32, 1)),
     );
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(h.vault.reads, 1);
+    expect(h.container.read(securityProvider).value!.activeId, 'b');
+    expect(find.text('Hoy'), findsOneWidget);
+  });
+
+  testWidgets('a flaky connection keeps the app open and retries, no login', (
+    tester,
+  ) async {
+    final auth = FlakyAuth(1000); // unreachable for as long as we want
+    final h = await _pumpApp(
+      tester,
+      stored: storedProfiles([profile('a', 'Casa', ProfileColor.green)], 'a'),
+      vaultKeks: {'a': Uint8List.fromList(List.filled(32, 1))},
+      overrides: [authRepositoryProvider.overrideWithValue(auth)],
+      settle: false,
+    );
+    // Several attempts failed: still inside the app, never on the login.
+    await tester.pump(const Duration(seconds: 40));
+    expect(auth.attempts, greaterThan(1));
+    expect(h.container.read(pendingUnlockProvider), isTrue);
+    expect(h.container.read(sessionTokenProvider), isNull);
+    expect(find.byType(LoginScreen), findsNothing);
+
+    // The connection comes back: the next retry lets the session in.
+    auth.failures = 0;
+    await tester.pump(const Duration(seconds: 40));
+    await tester.pumpAndSettle();
+    expect(h.container.read(sessionTokenProvider), isNotNull);
+    expect(find.text('Hoy'), findsOneWidget);
+  });
+
+  testWidgets('two profiles with the same username stay apart by id', (
+    tester,
+  ) async {
+    final h = await _pumpApp(tester);
+    await _pair(tester);
+    await _login(tester);
+    await tester.tap(find.byKey(const ValueKey('settings')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sheet-switch-profile')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('profile-add')));
+    await tester.pumpAndSettle();
+    await _login(tester); // the same "juan" again
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    final profiles = h.container.read(securityProvider).value!.profiles;
+    expect(profiles.map((p) => p.name), ['juan', 'juan']);
+    expect(profiles[0].id, isNot(profiles[1].id));
+    expect(h.vault.keks!.keys, {profiles[0].id, profiles[1].id});
+  });
+
+  testWidgets('a single-server install is migrated into "Anónimo 1"', (
+    tester,
+  ) async {
+    final h = await _pumpApp(
+      tester,
+      stored: {
+        'pairing': demoPairing().toJson(),
+        'biometric': 'true',
+        'kek_stored': 'true',
+      },
+      vaultKeks: {legacyKekId: Uint8List.fromList(List.filled(32, 1))},
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    final s = h.container.read(securityProvider).value!;
+    expect(s.profiles.single.name, 'Anónimo 1');
+    expect(s.profiles.single.kekStored, isTrue);
     expect(find.text('Hoy'), findsOneWidget);
   });
 
@@ -454,6 +655,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(h.vault.biometric, isFalse);
     expect(h.vault.kek, isNotNull);
+  });
+
+  testWidgets('bridges are set per profile from the security sheet', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    await _pair(tester);
+    await _login(tester);
+
+    await tester.tap(find.byKey(const ValueKey('settings')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Sin puentes'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sheet-bridges')));
+    await tester.pumpAndSettle();
+
+    // A bad line says why and saves nothing.
+    await tester.enterText(
+      find.byKey(const ValueKey('bridges-text')),
+      'obfs4 1.2.3.4:443 0123456789ABCDEF0123456789ABCDEF01234567',
+    );
+    await tester.tap(find.byKey(const ValueKey('bridges-save')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('bridges-error')), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('bridges-text')),
+      '203.0.113.7:443 0123456789ABCDEF0123456789ABCDEF01234567',
+    );
+    await tester.tap(find.byKey(const ValueKey('bridges-default')));
+    await tester.tap(find.byKey(const ValueKey('bridges-save')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('1 puente propio. Se usan la próxima vez que te conectes.'),
+      findsOneWidget,
+    );
   });
 
   test('groupPhotos buckets Hoy / Ayer / Este mes / month', () {

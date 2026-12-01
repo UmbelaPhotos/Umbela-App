@@ -379,6 +379,24 @@ void main() {
       expect(repo.pageRequests.length, lessThan(6));
       await tester.pump(const Duration(seconds: 2));
     });
+
+    testWidgets('the date handle stays under the finger', (tester) async {
+      final repo = BigLibrary();
+      await pumpView(tester, repo);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -50));
+      await tester.pump();
+      final handle = find.byKey(const ValueKey('date-scrubber'));
+      final start = tester.getCenter(handle);
+      final g = await tester.startGesture(start);
+      // Many moves before the next frame: none may be lost.
+      for (var i = 0; i < 10; i++) {
+        await g.moveBy(const Offset(0, 20));
+      }
+      await tester.pump();
+      expect(tester.getCenter(handle).dy, closeTo(start.dy + 200, 1));
+      await g.up();
+      await tester.pump(const Duration(seconds: 2));
+    });
   });
 
   test('LifoGate runs the newest waiting task first', () async {

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:io' show SocketException;
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' show Rect;
 
 import 'package:connectrpc/connect.dart' show Code, ConnectException;
 import 'package:fixnum/fixnum.dart';
@@ -51,6 +52,34 @@ Place _place(pb.PlaceSummary p) => Place(
   photoCount: p.photoCount,
   latitude: p.latitude,
   longitude: p.longitude,
+);
+
+/// Models of a type this version of the app does not know are left out.
+List<AiModel> _aiModels(List<pb.AIModelSummary> models) => [
+  for (final m in models)
+    for (final t in AiModelType.values)
+      if (t.wire == m.type)
+        AiModel(id: m.id, name: m.name, type: t, active: m.active),
+];
+
+ModelResults _modelResults(pb.ModelResults r) => ModelResults(
+  modelName: r.modelName,
+  type: r.type == AiModelType.detection.wire
+      ? AiModelType.detection
+      : AiModelType.classification,
+  pending: r.pending,
+  detections: [
+    for (final d in r.detections)
+      Detection(
+        label: d.label,
+        confidence: d.confidence,
+        box: Rect.fromLTRB(d.minX, d.minY, d.maxX, d.maxY),
+      ),
+  ],
+  classifications: [
+    for (final c in r.classifications)
+      Classification(label: c.label, confidence: c.confidence),
+  ],
 );
 
 Future<Uint8List> _collect(
@@ -223,6 +252,16 @@ class ConnectPhotoRepository implements PhotoRepository {
       aperture: d.aperture,
       encryptedAtRest: d.encryptedAtRest,
       favorite: d.favorite,
+      latitude: d.latitude,
+      longitude: d.longitude,
+      width: d.summary.width,
+      height: d.summary.height,
+      title: d.title,
+      description: d.description,
+      addedAt: d.addedAtUnix == Int64.ZERO
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(d.addedAtUnix.toInt() * 1000),
+      modelResults: d.modelResults.map(_modelResults).toList(),
       faces: [
         for (final f in d.faces)
           FaceInPhoto(
@@ -413,6 +452,40 @@ class ConnectAlbumRepository implements AlbumRepository {
   }
 }
 
+class ConnectAiRepository implements AiRepository {
+  ConnectAiRepository(this._client);
+  final ConnectClientManager _client;
+
+  @override
+  Future<List<AiModel>> models() async {
+    final res = await _client.photos.listAIModels(pb.ListAIModelsRequest());
+    return _aiModels(res.models);
+  }
+
+  @override
+  Future<List<AiModel>> setModel(
+    AiModelType type,
+    String modelId, {
+    bool active = true,
+  }) async {
+    final res = await _client.photos.setAIModel(
+      pb.SetAIModelRequest(type: type.wire, modelId: modelId, active: active),
+    );
+    return _aiModels(res.models);
+  }
+
+  @override
+  Future<List<Photo>> search(
+    String query, {
+    List<String> personIds = const [],
+  }) async {
+    final res = await _client.photos.searchPhotos(
+      pb.SearchPhotosRequest(query: query, personIds: personIds, limit: 60),
+    );
+    return [for (final h in res.hits) _photo(h.photo)];
+  }
+}
+
 class ConnectPlaceRepository implements PlaceRepository {
   ConnectPlaceRepository(this._client);
   final ConnectClientManager _client;
@@ -421,5 +494,34 @@ class ConnectPlaceRepository implements PlaceRepository {
   Future<List<Place>> list() async {
     final res = await _client.photos.listPlaces(pb.ListPlacesRequest());
     return res.places.map(_place).toList();
+  }
+}
+
+class ConnectBackupRepository implements BackupRepository {
+  ConnectBackupRepository(this._client);
+  final ConnectClientManager _client;
+
+  @override
+  Future<List<String>> missing(List<String> hashes) async {
+    final res = await _client.photos.filterNewPhotos(
+      pb.FilterNewPhotosRequest(hashes: hashes),
+    );
+    return res.missing;
+  }
+
+  @override
+  Future<bool> upload({
+    required Uint8List data,
+    required String filename,
+    required DateTime takenAt,
+  }) async {
+    final res = await _client.photos.uploadPhoto(
+      pb.UploadPhotoRequest(
+        data: data,
+        filename: filename,
+        capturedAtUnix: Int64(takenAt.millisecondsSinceEpoch ~/ 1000),
+      ),
+    );
+    return !res.duplicate;
   }
 }

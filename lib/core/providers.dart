@@ -9,6 +9,8 @@ import 'data/repositories.dart';
 import 'network/connect_client.dart';
 import 'network/tor_proxy_service.dart';
 import 'security/kek_deriver.dart';
+import 'security/pairing.dart';
+import 'security/security_controller.dart';
 import 'storage/secure_storage.dart';
 import 'storage/timeline_cache.dart';
 
@@ -52,14 +54,66 @@ final torStatusProvider = StreamProvider<TorStatus>((ref) async* {
   yield* tor.statusStream;
 });
 
+/// True once the server has answered a request through Tor. Tor being
+/// "connected" is not enough: the onion circuit and first reply come after.
+class ServerReachableNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    // Another profile is another server: reachability starts over.
+    ref.watch(activeProfileIdProvider);
+    return useMock;
+  }
+
+  void set(bool value) => state = value;
+}
+
+final serverReachableProvider = NotifierProvider<ServerReachableNotifier, bool>(
+  ServerReachableNotifier.new,
+);
+
+/// The profile in use. Everything tied to a server (connection, cached
+/// timeline, loaded lists) watches this and starts over when it changes.
+final activeProfileIdProvider = Provider<String?>(
+  (ref) => ref.watch(securityProvider.select((s) => s.value?.activeId)),
+);
+
+/// A server whose QR was scanned but that has no profile yet: the profile is
+/// created only once the server accepts the login.
+class PendingPairingNotifier extends Notifier<PairingData?> {
+  @override
+  PairingData? build() => null;
+
+  void set(PairingData? pairing) => state = pairing;
+}
+
+final pendingPairingProvider =
+    NotifierProvider<PendingPairingNotifier, PairingData?>(
+      PendingPairingNotifier.new,
+    );
+
+/// Set when the user asked to switch profile, so the landing page waits for
+/// a choice instead of unlocking the profile they just left.
+class HoldUnlockNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool value) => state = value;
+}
+
+final holdUnlockProvider = NotifierProvider<HoldUnlockNotifier, bool>(
+  HoldUnlockNotifier.new,
+);
+
 final connectClientProvider = Provider<ConnectClientManager>((ref) {
+  ref.watch(activeProfileIdProvider);
   final manager = ConnectClientManager(
     tor: ref.watch(torProxyProvider),
     sessionToken: () => ref.read(sessionTokenProvider),
     // The server wants a new Unlock: drop the token, the router shows login.
     onUnauthenticated: () => ref.read(sessionTokenProvider.notifier).clear(),
+    onReachable: (v) => ref.read(serverReachableProvider.notifier).set(v),
   );
-  ref.onDispose(manager.close);
+  ref.onDispose(() => manager.close(notify: false));
   return manager;
 });
 
@@ -73,6 +127,12 @@ final photoRepositoryProvider = Provider<PhotoRepository>(
   (ref) => useMock
       ? MockPhotoRepository()
       : ConnectPhotoRepository(ref.watch(connectClientProvider)),
+);
+
+final backupRepositoryProvider = Provider<BackupRepository>(
+  (ref) => useMock
+      ? MockBackupRepository()
+      : ConnectBackupRepository(ref.watch(connectClientProvider)),
 );
 
 final peopleRepositoryProvider = Provider<PeopleRepository>(
@@ -93,7 +153,15 @@ final placeRepositoryProvider = Provider<PlaceRepository>(
       : ConnectPlaceRepository(ref.watch(connectClientProvider)),
 );
 
-final timelineCacheProvider = Provider<TimelineCache>((_) => TimelineCache());
+final aiRepositoryProvider = Provider<AiRepository>(
+  (ref) => useMock
+      ? MockAiRepository()
+      : ConnectAiRepository(ref.watch(connectClientProvider)),
+);
+
+final timelineCacheProvider = Provider<TimelineCache>(
+  (ref) => TimelineCache(profileId: ref.watch(activeProfileIdProvider)),
+);
 
 /// True between "the phone accepted the user" (biometrics, or nothing when
 /// they are off) and "the server accepted the KEK". The app is already usable
@@ -159,3 +227,18 @@ final placesProvider = FutureProvider<List<Place>>(
 final photoDetailsProvider = FutureProvider.family<PhotoDetails, String>(
   (ref, id) => ref.watch(photoRepositoryProvider).details(id),
 );
+
+final aiModelsProvider = FutureProvider<List<AiModel>>(
+  (ref) => ref.watch(aiRepositoryProvider).models(),
+);
+
+/// Search by what the photos show. [people] are person ids joined with commas.
+final photoSearchProvider = FutureProvider.autoDispose
+    .family<List<Photo>, ({String query, String people})>(
+      (ref, search) => ref
+          .watch(aiRepositoryProvider)
+          .search(
+            search.query,
+            personIds: search.people.isEmpty ? [] : search.people.split(','),
+          ),
+    );

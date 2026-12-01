@@ -8,6 +8,7 @@ import '../features/albums/presentation/album_detail_screen.dart';
 import '../features/albums/presentation/albums_tab_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/qr_scan_screen.dart';
+import '../features/models/presentation/models_screen.dart';
 import '../features/navigation/presentation/main_navigation_wrapper.dart';
 import '../features/people/presentation/people_tab_screen.dart';
 import '../features/people/presentation/person_detail_screen.dart';
@@ -84,6 +85,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       GoRoute(path: '/search', builder: (_, _) => const SearchScreen()),
+      GoRoute(path: '/models', builder: (_, _) => const ModelsScreen()),
       GoRoute(
         path: '/album/:id',
         builder: (_, s) => AlbumDetailScreen(albumId: s.pathParameters['id']!),

@@ -5,6 +5,7 @@ import 'package:connectrpc/connect.dart';
 Interceptor sessionInterceptor({
   required String? Function() token,
   required void Function() onUnauthenticated,
+  void Function()? onSuccess,
 }) {
   return <I extends Object, O extends Object>(AnyFn<I, O> next) =>
       (Request<I, O> req) async {
@@ -13,7 +14,9 @@ Interceptor sessionInterceptor({
           req.headers.set('authorization', ['Bearer $t']);
         }
         try {
-          return await next(req);
+          final res = await next(req);
+          onSuccess?.call();
+          return res;
         } on ConnectException catch (e) {
           if (e.code == Code.unauthenticated) onUnauthenticated();
           rethrow;

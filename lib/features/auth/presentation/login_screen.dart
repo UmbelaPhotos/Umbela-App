@@ -10,6 +10,7 @@ import '../../../app/theme/app_icons.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../core/providers.dart';
 import '../../../core/security/pairing.dart';
+import '../../../core/security/profile.dart';
 import '../../../core/security/security_controller.dart';
 import '../../../core/widgets/common.dart';
 import '../controllers/login_controller.dart';
@@ -22,18 +23,22 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _user = TextEditingController();
   final _pass = TextEditingController();
   bool? _biometric; // null until the user touches the switch
+  ProfileColor? _color; // null until the user picks one: first free colour
 
   @override
   void initState() {
     super.initState();
+    _user.addListener(() => setState(() {}));
     _pass.addListener(() => setState(() {}));
     WidgetsBinding.instance.addPostFrameCallback((_) => _autoUnlock());
   }
 
   @override
   void dispose() {
+    _user.dispose();
     _pass.dispose();
     super.dispose();
   }
@@ -41,21 +46,48 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   /// Returning user: the KEK is already on the phone, so skip the password.
   Future<void> _autoUnlock() async {
     final s = await ref.read(securityProvider.future);
-    if (!mounted || s.pairing == null || !s.kekStored) return;
+    if (!mounted || s.active == null || !s.kekStored) return;
+    // The user asked to switch profile: wait for their pick.
+    if (ref.read(holdUnlockProvider)) return;
     await ref.read(loginControllerProvider.notifier).unlockStored();
   }
 
-  void _submit(bool biometric) => ref
-      .read(loginControllerProvider.notifier)
-      .login(_pass.text, biometric: biometric);
+  Future<void> _select(Profile p) async {
+    if (ref.read(loginControllerProvider).isLoading) return;
+    ref.invalidate(loginControllerProvider);
+    ref.read(holdUnlockProvider.notifier).set(false);
+    ref.read(pendingPairingProvider.notifier).set(null);
+    _user.clear();
+    _pass.clear();
+    await ref.read(securityProvider.notifier).setActive(p.id);
+    if (p.kekStored && mounted) {
+      await ref.read(loginControllerProvider.notifier).unlockStored();
+    }
+  }
 
+  void _submit(bool biometric, PairingData? pending, ProfileColor color) => ref
+      .read(loginControllerProvider.notifier)
+      .login(
+        _user.text,
+        _pass.text,
+        biometric: biometric,
+        pairing: pending,
+        color: color,
+      );
+
+  /// Opens the scanner; a valid QR leaves the pairing pending until the login works.
   Future<void> _pairFromQr() async {
+    ref.invalidate(loginControllerProvider);
     if (useMock) {
       // No camera in the demo: pair with a made-up server.
-      await ref.read(securityProvider.notifier).pair(demoPairing());
+      ref.read(pendingPairingProvider.notifier).set(demoPairing());
     } else {
       await context.push('/scan');
     }
+    if (!mounted || ref.read(pendingPairingProvider) == null) return;
+    _user.clear();
+    _pass.clear();
+    setState(() => _color = null);
   }
 
   @override
@@ -63,6 +95,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final login = ref.watch(loginControllerProvider);
     final security = ref.watch(securityProvider).value ?? const SecurityState();
     final biometric = _biometric ?? security.biometric;
+    final pending = ref.watch(pendingPairingProvider);
+    final color = _color ?? Profile.nextColor(security.profiles);
     return Scaffold(
       resizeToAvoidBottomInset: true,
       body: Container(
@@ -78,15 +112,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           children: [
             Expanded(child: _Brand(connecting: login.isLoading)),
             _Sheet(
+              user: _user,
               pass: _pass,
-              hasPassword: _pass.text.isNotEmpty,
-              pairing: security.pairing,
-              canUnlockStored: security.kekStored,
+              hasPassword:
+                  _user.text.trim().isNotEmpty && _pass.text.isNotEmpty,
+              isNew: pending != null,
+              pairing: pending ?? security.pairing,
+              canUnlockStored: pending == null && security.kekStored,
+              profiles: security.profiles,
+              activeId: security.activeId,
+              color: color,
+              onColor: (c) => setState(() => _color = c),
+              onSelect: _select,
+              onAdd: _pairFromQr,
               biometric: biometric,
               onBiometric: (v) => setState(() => _biometric = v),
               loading: login.isLoading,
               error: login.hasError ? login.error.toString() : null,
-              onSubmit: () => _submit(biometric),
+              onSubmit: () => _submit(biometric, pending, color),
               onUnlockStored: () =>
                   ref.read(loginControllerProvider.notifier).unlockStored(),
               onQr: _pairFromQr,
@@ -234,10 +277,18 @@ enum _Step { scan, password, stored }
 /// (first login only); KEK on the phone -> just the biometric check.
 class _Sheet extends StatelessWidget {
   const _Sheet({
+    required this.user,
     required this.pass,
     required this.hasPassword,
+    required this.isNew,
     required this.pairing,
     required this.canUnlockStored,
+    required this.profiles,
+    required this.activeId,
+    required this.color,
+    required this.onColor,
+    required this.onSelect,
+    required this.onAdd,
     required this.biometric,
     required this.onBiometric,
     required this.loading,
@@ -247,10 +298,22 @@ class _Sheet extends StatelessWidget {
     required this.onQr,
   });
 
+  final TextEditingController user;
   final TextEditingController pass;
+
+  /// Both the username and the password are filled in.
   final bool hasPassword;
+
+  /// A QR was just scanned and has no profile yet: also ask for the colour.
+  final bool isNew;
   final PairingData? pairing;
   final bool canUnlockStored;
+  final List<Profile> profiles;
+  final String? activeId;
+  final ProfileColor color;
+  final ValueChanged<ProfileColor> onColor;
+  final ValueChanged<Profile> onSelect;
+  final VoidCallback onAdd;
   final bool biometric;
   final ValueChanged<bool> onBiometric;
   final bool loading;
@@ -296,7 +359,7 @@ class _Sheet extends StatelessWidget {
           Text(
             switch (step) {
               _Step.scan => 'Vincula tu servidor',
-              _Step.password => 'Crea tu acceso',
+              _Step.password => isNew ? 'Crea tu acceso' : 'Inicia sesión',
               _Step.stored => 'Desbloquear',
             },
             style: const TextStyle(
@@ -311,7 +374,7 @@ class _Sheet extends StatelessWidget {
               _Step.scan =>
                 'Escanea el QR que muestra "umbela pair" en tu servidor',
               _Step.password =>
-                'Servidor: ${_short(pairing!.onion)}. Escribe tu contraseña una sola vez.',
+                'Servidor: ${_short(pairing!.onion)}. Escribe tu usuario y contraseña una sola vez.',
               _Step.stored =>
                 biometric
                     ? 'Confirma con tu huella o rostro para entrar'
@@ -322,6 +385,28 @@ class _Sheet extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           if (step == _Step.password) ...[
+            if (isNew) ...[
+              _ColorPicker(selected: color, onSelect: onColor),
+              const SizedBox(height: 14),
+            ],
+            TextField(
+              key: const ValueKey('field-user'),
+              controller: user,
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.username],
+              style: const TextStyle(fontSize: 14.5, color: AppColors.ink),
+              decoration: const InputDecoration(
+                hintText: 'Usuario',
+                prefixIcon: Icon(
+                  AppIcons.user,
+                  size: 20,
+                  color: AppColors.stem,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
             TextField(
               key: const ValueKey('field-pass'),
               controller: pass,
@@ -398,6 +483,17 @@ class _Sheet extends StatelessWidget {
               onPressed: onQr,
             ),
           ],
+          if (profiles.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            _ProfileRow(
+              profiles: profiles,
+              activeId: activeId,
+              adding: isNew,
+              enabled: !loading,
+              onSelect: onSelect,
+              onAdd: onAdd,
+            ),
+          ],
         ],
       ),
     );
@@ -425,4 +521,141 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter old) => false;
+}
+
+/// The six colours to pick from for a new profile.
+class _ColorPicker extends StatelessWidget {
+  const _ColorPicker({required this.selected, required this.onSelect});
+
+  final ProfileColor selected;
+  final ValueChanged<ProfileColor> onSelect;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      for (final c in ProfileColor.values)
+        GestureDetector(
+          key: ValueKey('color-${c.name}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => onSelect(c),
+          child: _Ring(
+            selected: c == selected,
+            size: 40,
+            child: Container(
+              decoration: BoxDecoration(shape: BoxShape.circle, color: c.color),
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
+/// All profiles on one line, the "new session" QR button pinned at the right end.
+class _ProfileRow extends StatelessWidget {
+  const _ProfileRow({
+    required this.profiles,
+    required this.activeId,
+    required this.adding,
+    required this.enabled,
+    required this.onSelect,
+    required this.onAdd,
+  });
+
+  final List<Profile> profiles;
+  final String? activeId;
+  final bool adding;
+  final bool enabled;
+  final ValueChanged<Profile> onSelect;
+  final VoidCallback onAdd;
+
+  static const _size = 52.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      key: const ValueKey('profile-row'),
+      height: _size + 8,
+      child: Row(
+        children: [
+          Expanded(
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: profiles.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (_, i) {
+                final p = profiles[i];
+                return Tooltip(
+                  message: p.name,
+                  child: GestureDetector(
+                    key: ValueKey('profile-${p.id}'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: enabled ? () => onSelect(p) : null,
+                    child: _Ring(
+                      selected: !adding && p.id == activeId,
+                      size: _size,
+                      child: ProfileCircle(profile: p, size: _size),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(width: 10),
+          Tooltip(
+            message: 'Nueva sesión',
+            child: GestureDetector(
+              key: const ValueKey('profile-add'),
+              behavior: HitTestBehavior.opaque,
+              onTap: enabled ? onAdd : null,
+              child: _Ring(
+                selected: adding,
+                size: _size,
+                child: Container(
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.inputBg,
+                  ),
+                  child: const Icon(
+                    AppIcons.qrCode,
+                    size: 24,
+                    color: AppColors.deep,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Circle with a ring around it when selected; the ring's space is reserved
+/// either way so nothing jumps.
+class _Ring extends StatelessWidget {
+  const _Ring({
+    required this.selected,
+    required this.size,
+    required this.child,
+  });
+
+  final bool selected;
+  final double size;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size + 8,
+    height: size + 8,
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(
+        color: selected ? AppColors.bulb : Colors.transparent,
+        width: 2.5,
+      ),
+    ),
+    child: ClipOval(child: child),
+  );
 }

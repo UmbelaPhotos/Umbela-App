@@ -6,11 +6,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/data/connect_repositories.dart';
 import '../../../core/providers.dart';
 import '../../../core/security/pairing.dart';
+import '../../../core/security/profile.dart';
 import '../../../core/security/security_controller.dart';
 
 class LoginException implements Exception {
-  LoginException(this.message);
+  LoginException(this.message, {this.retryable = false});
   final String message;
+
+  /// The server could not be reached (Tor still connecting, a bad circuit):
+  /// trying again later can work, unlike a wrong password.
+  final bool retryable;
   @override
   String toString() => message;
 }
@@ -19,8 +24,23 @@ class LoginController extends AsyncNotifier<void> {
   @override
   Future<void> build() async {}
 
-  /// First unlock, or any unlock with the password typed in.
-  Future<void> login(String password, {required bool biometric}) async {
+  /// First unlock, or any unlock with the password typed in. With [pairing]
+  /// (a scanned QR with no profile yet) the profile, named after [username],
+  /// is created only if the server accepts the login.
+  Future<void> login(
+    String username,
+    String password, {
+    required bool biometric,
+    PairingData? pairing,
+    ProfileColor? color,
+  }) async {
+    if (username.trim().isEmpty) {
+      state = AsyncError(
+        LoginException('Escribe tu usuario.'),
+        StackTrace.current,
+      );
+      return;
+    }
     if (password.isEmpty) {
       state = AsyncError(
         LoginException('Escribe tu contraseña.'),
@@ -28,20 +48,46 @@ class LoginController extends AsyncNotifier<void> {
       );
       return;
     }
-    final pairing = await _pairing();
-    if (pairing == null) return;
+    final profile = pairing == null ? await _profile() : null;
+    if (pairing == null && profile == null) return;
+    final server = pairing ?? profile!.pairing;
+    final security = ref.read(securityProvider.notifier);
 
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final kek = await ref
           .read(kekDeriverProvider)
-          .derive(password, pairing.salt);
+          .derive(username.trim(), password, server.salt);
       try {
-        await _unlock(pairing, kek);
-        // Only a KEK the server accepted is worth keeping.
-        await ref
-            .read(securityProvider.notifier)
-            .storeKek(kek, biometric: biometric);
+        await _unlock(
+          server,
+          kek,
+          profile: profile,
+          // The server accepted the KEK: only now the profile is worth saving.
+          onAuthorized: pairing == null
+              ? null
+              : () async {
+                  final created = await security.addProfile(
+                    name: username,
+                    color: color ?? ProfileColor.blue,
+                    pairing: pairing,
+                  );
+                  ref.read(pendingPairingProvider.notifier).set(null);
+                  await security.storeKek(
+                    created.id,
+                    kek,
+                    biometric: biometric,
+                  );
+                  // The new active profile rebuilt the client: point it at the server again.
+                  if (!useMock) {
+                    await ref.read(connectClientProvider).connect(server);
+                  }
+                },
+        );
+        if (profile != null) {
+          // Only a KEK the server accepted is worth keeping.
+          await security.storeKek(profile.id, kek, biometric: biometric);
+        }
       } finally {
         kek.fillRange(0, kek.length, 0);
       }
@@ -50,20 +96,20 @@ class LoginController extends AsyncNotifier<void> {
 
   /// Unlock with the KEK kept on the phone (biometric prompt if enabled).
   Future<void> unlockStored() async {
-    final pairing = await _pairing(silent: true);
-    if (pairing == null) return;
+    final profile = await _profile(silent: true);
+    if (profile == null) return;
     final security = ref.read(securityProvider.notifier);
 
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final Uint8List? kek;
       try {
-        kek = await security.readKek();
+        kek = await security.readKek(profile.id);
       } catch (_) {
         throw LoginException('No se pudo confirmar tu identidad.');
       }
       if (kek == null) {
-        await security.forgetKek();
+        await security.forgetKek(profile.id);
         throw LoginException('Escribe tu contraseña.');
       }
       // The phone has vouched for the user (biometrics, or nothing when they
@@ -71,7 +117,28 @@ class LoginController extends AsyncNotifier<void> {
       // the server catch up behind it.
       final pending = ref.read(pendingUnlockProvider.notifier)..set(true);
       try {
-        await _unlock(pairing, kek, stored: true);
+        // A network failure must not throw the user out of the photo they are
+        // looking at: keep the cached app open and try again.
+        var wait = const Duration(seconds: 3);
+        while (true) {
+          try {
+            await _unlock(profile.pairing, kek, profile: profile, stored: true);
+            break;
+          } catch (e) {
+            final retry = e is LoginException
+                ? e.retryable
+                : e is! ServerIdentityException;
+            if (!retry) rethrow;
+            await Future<void>.delayed(wait);
+            // The user locked the app, or picked another profile, meanwhile.
+            if (!ref.mounted ||
+                !ref.read(pendingUnlockProvider) ||
+                ref.read(activeProfileIdProvider) != profile.id) {
+              return;
+            }
+            if (wait < const Duration(seconds: 30)) wait *= 2;
+          }
+        }
       } catch (_) {
         pending.set(false);
         rethrow;
@@ -81,42 +148,66 @@ class LoginController extends AsyncNotifier<void> {
     });
   }
 
-  Future<PairingData?> _pairing({bool silent = false}) async {
+  Future<Profile?> _profile({bool silent = false}) async {
     final s = await ref.read(securityProvider.future);
-    if (s.pairing == null && !silent) {
+    if (s.active == null && !silent) {
       state = AsyncError(
         LoginException('Vincula tu servidor escaneando el QR.'),
         StackTrace.current,
       );
     }
-    return s.pairing;
+    return s.active;
   }
 
   Future<void> _unlock(
-    PairingData pairing,
+    PairingData server,
     Uint8List kek, {
+    Profile? profile,
     bool stored = false,
+    Future<void> Function()? onAuthorized,
   }) async {
     try {
-      await ref.read(torProxyProvider).start();
+      final tor = ref.read(torProxyProvider);
+      // Each profile may need its own bridges; a server still being paired
+      // uses the default ones.
+      final security = await ref.read(securityProvider.future);
+      if (await tor.applyBridges(security.bridgesFor(profile)) && !useMock) {
+        // The old connection went through the Tor that was just stopped.
+        ref.read(connectClientProvider).close();
+      }
+      await tor.start();
+      final auth = server.clientAuth;
+      if (auth != null) await tor.authorizeOnion(server.onion, auth);
       final res = await ref
           .read(authRepositoryProvider)
-          .unlock(server: pairing, kek: kek);
-      // The user locked the app (or backed out) while Tor was starting.
-      if (stored && !ref.read(pendingUnlockProvider)) return;
+          .unlock(server: server, kek: kek);
+      // The user locked the app (or backed out, or picked another profile)
+      // while Tor was starting.
+      if (stored &&
+          (!ref.read(pendingUnlockProvider) ||
+              ref.read(activeProfileIdProvider) != profile?.id)) {
+        return;
+      }
+      await onAuthorized?.call();
       // Setting the token lets the router in.
       ref.read(sessionTokenProvider.notifier).set(res.sessionToken);
       ref.read(pendingUnlockProvider.notifier).set(false);
+      ref.read(holdUnlockProvider.notifier).set(false);
     } on ConnectException catch (e) {
       if (e.code == Code.unauthenticated || e.code == Code.permissionDenied) {
-        if (stored) await ref.read(securityProvider.notifier).forgetKek();
+        if (stored && profile != null) {
+          await ref.read(securityProvider.notifier).forgetKek(profile.id);
+        }
         throw LoginException(
           stored
               ? 'La contraseña cambió. Escríbela de nuevo.'
               : 'Contraseña incorrecta.',
         );
       }
-      throw LoginException('El servidor no respondió: ${e.message}');
+      throw LoginException(
+        'El servidor no respondió: ${e.message}',
+        retryable: true,
+      );
     } on ServerIdentityException catch (e) {
       throw LoginException(e.toString());
     }

@@ -213,6 +213,17 @@ const PhotoDetails$json = {
       '6': '.umbela.v1.FaceInPhoto',
       '10': 'faces'
     },
+    {'1': 'title', '3': 11, '4': 1, '5': 9, '10': 'title'},
+    {'1': 'description', '3': 12, '4': 1, '5': 9, '10': 'description'},
+    {'1': 'added_at_unix', '3': 13, '4': 1, '5': 3, '10': 'addedAtUnix'},
+    {
+      '1': 'model_results',
+      '3': 14,
+      '4': 3,
+      '5': 11,
+      '6': '.umbela.v1.ModelResults',
+      '10': 'modelResults'
+    },
   ],
 };
 
@@ -224,7 +235,76 @@ final $typed_data.Uint8List photoDetailsDescriptor = $convert.base64Decode(
     'UgASgBUglsb25naXR1ZGUSEAoDaXNvGAYgASgFUgNpc28SGgoIYXBlcnR1cmUYByABKAJSCGFw'
     'ZXJ0dXJlEioKEWVuY3J5cHRlZF9hdF9yZXN0GAggASgIUg9lbmNyeXB0ZWRBdFJlc3QSGgoIZm'
     'F2b3JpdGUYCSABKAhSCGZhdm9yaXRlEiwKBWZhY2VzGAogAygLMhYudW1iZWxhLnYxLkZhY2VJ'
-    'blBob3RvUgVmYWNlcw==');
+    'blBob3RvUgVmYWNlcxIUCgV0aXRsZRgLIAEoCVIFdGl0bGUSIAoLZGVzY3JpcHRpb24YDCABKA'
+    'lSC2Rlc2NyaXB0aW9uEiIKDWFkZGVkX2F0X3VuaXgYDSABKANSC2FkZGVkQXRVbml4EjwKDW1v'
+    'ZGVsX3Jlc3VsdHMYDiADKAsyFy51bWJlbGEudjEuTW9kZWxSZXN1bHRzUgxtb2RlbFJlc3VsdH'
+    'M=');
+
+@$core.Deprecated('Use detectionDescriptor instead')
+const Detection$json = {
+  '1': 'Detection',
+  '2': [
+    {'1': 'label', '3': 1, '4': 1, '5': 9, '10': 'label'},
+    {'1': 'confidence', '3': 2, '4': 1, '5': 2, '10': 'confidence'},
+    {'1': 'min_x', '3': 3, '4': 1, '5': 2, '10': 'minX'},
+    {'1': 'min_y', '3': 4, '4': 1, '5': 2, '10': 'minY'},
+    {'1': 'max_x', '3': 5, '4': 1, '5': 2, '10': 'maxX'},
+    {'1': 'max_y', '3': 6, '4': 1, '5': 2, '10': 'maxY'},
+  ],
+};
+
+/// Descriptor for `Detection`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List detectionDescriptor = $convert.base64Decode(
+    'CglEZXRlY3Rpb24SFAoFbGFiZWwYASABKAlSBWxhYmVsEh4KCmNvbmZpZGVuY2UYAiABKAJSCm'
+    'NvbmZpZGVuY2USEwoFbWluX3gYAyABKAJSBG1pblgSEwoFbWluX3kYBCABKAJSBG1pblkSEwoF'
+    'bWF4X3gYBSABKAJSBG1heFgSEwoFbWF4X3kYBiABKAJSBG1heFk=');
+
+@$core.Deprecated('Use classificationDescriptor instead')
+const Classification$json = {
+  '1': 'Classification',
+  '2': [
+    {'1': 'label', '3': 1, '4': 1, '5': 9, '10': 'label'},
+    {'1': 'confidence', '3': 2, '4': 1, '5': 2, '10': 'confidence'},
+  ],
+};
+
+/// Descriptor for `Classification`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List classificationDescriptor = $convert.base64Decode(
+    'Cg5DbGFzc2lmaWNhdGlvbhIUCgVsYWJlbBgBIAEoCVIFbGFiZWwSHgoKY29uZmlkZW5jZRgCIA'
+    'EoAlIKY29uZmlkZW5jZQ==');
+
+@$core.Deprecated('Use modelResultsDescriptor instead')
+const ModelResults$json = {
+  '1': 'ModelResults',
+  '2': [
+    {'1': 'model_name', '3': 1, '4': 1, '5': 9, '10': 'modelName'},
+    {'1': 'type', '3': 2, '4': 1, '5': 9, '10': 'type'},
+    {'1': 'pending', '3': 3, '4': 1, '5': 8, '10': 'pending'},
+    {
+      '1': 'detections',
+      '3': 4,
+      '4': 3,
+      '5': 11,
+      '6': '.umbela.v1.Detection',
+      '10': 'detections'
+    },
+    {
+      '1': 'classifications',
+      '3': 5,
+      '4': 3,
+      '5': 11,
+      '6': '.umbela.v1.Classification',
+      '10': 'classifications'
+    },
+  ],
+};
+
+/// Descriptor for `ModelResults`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List modelResultsDescriptor = $convert.base64Decode(
+    'CgxNb2RlbFJlc3VsdHMSHQoKbW9kZWxfbmFtZRgBIAEoCVIJbW9kZWxOYW1lEhIKBHR5cGUYAi'
+    'ABKAlSBHR5cGUSGAoHcGVuZGluZxgDIAEoCFIHcGVuZGluZxI0CgpkZXRlY3Rpb25zGAQgAygL'
+    'MhQudW1iZWxhLnYxLkRldGVjdGlvblIKZGV0ZWN0aW9ucxJDCg9jbGFzc2lmaWNhdGlvbnMYBS'
+    'ADKAsyGS51bWJlbGEudjEuQ2xhc3NpZmljYXRpb25SD2NsYXNzaWZpY2F0aW9ucw==');
 
 @$core.Deprecated('Use getPhotoDetailsRequestDescriptor instead')
 const GetPhotoDetailsRequest$json = {
@@ -651,6 +731,142 @@ final $typed_data.Uint8List createAlbumResponseDescriptor = $convert.base64Decod
     'ChNDcmVhdGVBbGJ1bVJlc3BvbnNlEi0KBWFsYnVtGAEgASgLMhcudW1iZWxhLnYxLkFsYnVtU3'
     'VtbWFyeVIFYWxidW0=');
 
+@$core.Deprecated('Use searchPhotosRequestDescriptor instead')
+const SearchPhotosRequest$json = {
+  '1': 'SearchPhotosRequest',
+  '2': [
+    {'1': 'query', '3': 1, '4': 1, '5': 9, '10': 'query'},
+    {'1': 'person_ids', '3': 2, '4': 3, '5': 9, '10': 'personIds'},
+    {'1': 'limit', '3': 3, '4': 1, '5': 5, '10': 'limit'},
+  ],
+};
+
+/// Descriptor for `SearchPhotosRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List searchPhotosRequestDescriptor = $convert.base64Decode(
+    'ChNTZWFyY2hQaG90b3NSZXF1ZXN0EhQKBXF1ZXJ5GAEgASgJUgVxdWVyeRIdCgpwZXJzb25faW'
+    'RzGAIgAygJUglwZXJzb25JZHMSFAoFbGltaXQYAyABKAVSBWxpbWl0');
+
+@$core.Deprecated('Use searchHitDescriptor instead')
+const SearchHit$json = {
+  '1': 'SearchHit',
+  '2': [
+    {
+      '1': 'photo',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.umbela.v1.PhotoSummary',
+      '10': 'photo'
+    },
+    {'1': 'score', '3': 2, '4': 1, '5': 2, '10': 'score'},
+  ],
+};
+
+/// Descriptor for `SearchHit`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List searchHitDescriptor = $convert.base64Decode(
+    'CglTZWFyY2hIaXQSLQoFcGhvdG8YASABKAsyFy51bWJlbGEudjEuUGhvdG9TdW1tYXJ5UgVwaG'
+    '90bxIUCgVzY29yZRgCIAEoAlIFc2NvcmU=');
+
+@$core.Deprecated('Use searchPhotosResponseDescriptor instead')
+const SearchPhotosResponse$json = {
+  '1': 'SearchPhotosResponse',
+  '2': [
+    {
+      '1': 'hits',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.umbela.v1.SearchHit',
+      '10': 'hits'
+    },
+  ],
+};
+
+/// Descriptor for `SearchPhotosResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List searchPhotosResponseDescriptor = $convert.base64Decode(
+    'ChRTZWFyY2hQaG90b3NSZXNwb25zZRIoCgRoaXRzGAEgAygLMhQudW1iZWxhLnYxLlNlYXJjaE'
+    'hpdFIEaGl0cw==');
+
+@$core.Deprecated('Use aIModelSummaryDescriptor instead')
+const AIModelSummary$json = {
+  '1': 'AIModelSummary',
+  '2': [
+    {'1': 'id', '3': 1, '4': 1, '5': 9, '10': 'id'},
+    {'1': 'name', '3': 2, '4': 1, '5': 9, '10': 'name'},
+    {'1': 'type', '3': 3, '4': 1, '5': 9, '10': 'type'},
+    {'1': 'active', '3': 4, '4': 1, '5': 8, '10': 'active'},
+  ],
+};
+
+/// Descriptor for `AIModelSummary`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List aIModelSummaryDescriptor = $convert.base64Decode(
+    'Cg5BSU1vZGVsU3VtbWFyeRIOCgJpZBgBIAEoCVICaWQSEgoEbmFtZRgCIAEoCVIEbmFtZRISCg'
+    'R0eXBlGAMgASgJUgR0eXBlEhYKBmFjdGl2ZRgEIAEoCFIGYWN0aXZl');
+
+@$core.Deprecated('Use listAIModelsRequestDescriptor instead')
+const ListAIModelsRequest$json = {
+  '1': 'ListAIModelsRequest',
+};
+
+/// Descriptor for `ListAIModelsRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listAIModelsRequestDescriptor =
+    $convert.base64Decode('ChNMaXN0QUlNb2RlbHNSZXF1ZXN0');
+
+@$core.Deprecated('Use listAIModelsResponseDescriptor instead')
+const ListAIModelsResponse$json = {
+  '1': 'ListAIModelsResponse',
+  '2': [
+    {
+      '1': 'models',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.umbela.v1.AIModelSummary',
+      '10': 'models'
+    },
+  ],
+};
+
+/// Descriptor for `ListAIModelsResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listAIModelsResponseDescriptor = $convert.base64Decode(
+    'ChRMaXN0QUlNb2RlbHNSZXNwb25zZRIxCgZtb2RlbHMYASADKAsyGS51bWJlbGEudjEuQUlNb2'
+    'RlbFN1bW1hcnlSBm1vZGVscw==');
+
+@$core.Deprecated('Use setAIModelRequestDescriptor instead')
+const SetAIModelRequest$json = {
+  '1': 'SetAIModelRequest',
+  '2': [
+    {'1': 'type', '3': 1, '4': 1, '5': 9, '10': 'type'},
+    {'1': 'model_id', '3': 2, '4': 1, '5': 9, '10': 'modelId'},
+    {'1': 'active', '3': 3, '4': 1, '5': 8, '10': 'active'},
+  ],
+};
+
+/// Descriptor for `SetAIModelRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List setAIModelRequestDescriptor = $convert.base64Decode(
+    'ChFTZXRBSU1vZGVsUmVxdWVzdBISCgR0eXBlGAEgASgJUgR0eXBlEhkKCG1vZGVsX2lkGAIgAS'
+    'gJUgdtb2RlbElkEhYKBmFjdGl2ZRgDIAEoCFIGYWN0aXZl');
+
+@$core.Deprecated('Use setAIModelResponseDescriptor instead')
+const SetAIModelResponse$json = {
+  '1': 'SetAIModelResponse',
+  '2': [
+    {
+      '1': 'models',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.umbela.v1.AIModelSummary',
+      '10': 'models'
+    },
+  ],
+};
+
+/// Descriptor for `SetAIModelResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List setAIModelResponseDescriptor = $convert.base64Decode(
+    'ChJTZXRBSU1vZGVsUmVzcG9uc2USMQoGbW9kZWxzGAEgAygLMhkudW1iZWxhLnYxLkFJTW9kZW'
+    'xTdW1tYXJ5UgZtb2RlbHM=');
+
 @$core.Deprecated('Use listPlacesRequestDescriptor instead')
 const ListPlacesRequest$json = {
   '1': 'ListPlacesRequest',
@@ -679,6 +895,61 @@ const ListPlacesResponse$json = {
 final $typed_data.Uint8List listPlacesResponseDescriptor = $convert.base64Decode(
     'ChJMaXN0UGxhY2VzUmVzcG9uc2USLwoGcGxhY2VzGAEgAygLMhcudW1iZWxhLnYxLlBsYWNlU3'
     'VtbWFyeVIGcGxhY2Vz');
+
+@$core.Deprecated('Use filterNewPhotosRequestDescriptor instead')
+const FilterNewPhotosRequest$json = {
+  '1': 'FilterNewPhotosRequest',
+  '2': [
+    {'1': 'hashes', '3': 1, '4': 3, '5': 9, '10': 'hashes'},
+  ],
+};
+
+/// Descriptor for `FilterNewPhotosRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List filterNewPhotosRequestDescriptor =
+    $convert.base64Decode(
+        'ChZGaWx0ZXJOZXdQaG90b3NSZXF1ZXN0EhYKBmhhc2hlcxgBIAMoCVIGaGFzaGVz');
+
+@$core.Deprecated('Use filterNewPhotosResponseDescriptor instead')
+const FilterNewPhotosResponse$json = {
+  '1': 'FilterNewPhotosResponse',
+  '2': [
+    {'1': 'missing', '3': 1, '4': 3, '5': 9, '10': 'missing'},
+  ],
+};
+
+/// Descriptor for `FilterNewPhotosResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List filterNewPhotosResponseDescriptor =
+    $convert.base64Decode(
+        'ChdGaWx0ZXJOZXdQaG90b3NSZXNwb25zZRIYCgdtaXNzaW5nGAEgAygJUgdtaXNzaW5n');
+
+@$core.Deprecated('Use uploadPhotoRequestDescriptor instead')
+const UploadPhotoRequest$json = {
+  '1': 'UploadPhotoRequest',
+  '2': [
+    {'1': 'data', '3': 1, '4': 1, '5': 12, '10': 'data'},
+    {'1': 'filename', '3': 2, '4': 1, '5': 9, '10': 'filename'},
+    {'1': 'captured_at_unix', '3': 3, '4': 1, '5': 3, '10': 'capturedAtUnix'},
+  ],
+};
+
+/// Descriptor for `UploadPhotoRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List uploadPhotoRequestDescriptor = $convert.base64Decode(
+    'ChJVcGxvYWRQaG90b1JlcXVlc3QSEgoEZGF0YRgBIAEoDFIEZGF0YRIaCghmaWxlbmFtZRgCIA'
+    'EoCVIIZmlsZW5hbWUSKAoQY2FwdHVyZWRfYXRfdW5peBgDIAEoA1IOY2FwdHVyZWRBdFVuaXg=');
+
+@$core.Deprecated('Use uploadPhotoResponseDescriptor instead')
+const UploadPhotoResponse$json = {
+  '1': 'UploadPhotoResponse',
+  '2': [
+    {'1': 'photo_id', '3': 1, '4': 1, '5': 9, '10': 'photoId'},
+    {'1': 'duplicate', '3': 2, '4': 1, '5': 8, '10': 'duplicate'},
+  ],
+};
+
+/// Descriptor for `UploadPhotoResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List uploadPhotoResponseDescriptor = $convert.base64Decode(
+    'ChNVcGxvYWRQaG90b1Jlc3BvbnNlEhkKCHBob3RvX2lkGAEgASgJUgdwaG90b0lkEhwKCWR1cG'
+    'xpY2F0ZRgCIAEoCFIJZHVwbGljYXRl');
 
 const $core.Map<$core.String, $core.dynamic> PhotoServiceBase$json = {
   '1': 'PhotoService',
@@ -765,6 +1036,31 @@ const $core.Map<$core.String, $core.dynamic> PhotoServiceBase$json = {
       '2': '.umbela.v1.ListPlacesRequest',
       '3': '.umbela.v1.ListPlacesResponse'
     },
+    {
+      '1': 'SearchPhotos',
+      '2': '.umbela.v1.SearchPhotosRequest',
+      '3': '.umbela.v1.SearchPhotosResponse'
+    },
+    {
+      '1': 'ListAIModels',
+      '2': '.umbela.v1.ListAIModelsRequest',
+      '3': '.umbela.v1.ListAIModelsResponse'
+    },
+    {
+      '1': 'SetAIModel',
+      '2': '.umbela.v1.SetAIModelRequest',
+      '3': '.umbela.v1.SetAIModelResponse'
+    },
+    {
+      '1': 'FilterNewPhotos',
+      '2': '.umbela.v1.FilterNewPhotosRequest',
+      '3': '.umbela.v1.FilterNewPhotosResponse'
+    },
+    {
+      '1': 'UploadPhoto',
+      '2': '.umbela.v1.UploadPhotoRequest',
+      '3': '.umbela.v1.UploadPhotoResponse'
+    },
   ],
 };
 
@@ -784,6 +1080,9 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.umbela.v1.GetPhotoDetailsResponse': GetPhotoDetailsResponse$json,
   '.umbela.v1.PhotoDetails': PhotoDetails$json,
   '.umbela.v1.FaceInPhoto': FaceInPhoto$json,
+  '.umbela.v1.ModelResults': ModelResults$json,
+  '.umbela.v1.Detection': Detection$json,
+  '.umbela.v1.Classification': Classification$json,
   '.umbela.v1.ToggleFavoriteRequest': ToggleFavoriteRequest$json,
   '.umbela.v1.ToggleFavoriteResponse': ToggleFavoriteResponse$json,
   '.umbela.v1.DeletePhotoRequest': DeletePhotoRequest$json,
@@ -809,6 +1108,18 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.umbela.v1.SetAlbumCoverResponse': SetAlbumCoverResponse$json,
   '.umbela.v1.ListPlacesRequest': ListPlacesRequest$json,
   '.umbela.v1.ListPlacesResponse': ListPlacesResponse$json,
+  '.umbela.v1.SearchPhotosRequest': SearchPhotosRequest$json,
+  '.umbela.v1.SearchPhotosResponse': SearchPhotosResponse$json,
+  '.umbela.v1.SearchHit': SearchHit$json,
+  '.umbela.v1.ListAIModelsRequest': ListAIModelsRequest$json,
+  '.umbela.v1.ListAIModelsResponse': ListAIModelsResponse$json,
+  '.umbela.v1.AIModelSummary': AIModelSummary$json,
+  '.umbela.v1.SetAIModelRequest': SetAIModelRequest$json,
+  '.umbela.v1.SetAIModelResponse': SetAIModelResponse$json,
+  '.umbela.v1.FilterNewPhotosRequest': FilterNewPhotosRequest$json,
+  '.umbela.v1.FilterNewPhotosResponse': FilterNewPhotosResponse$json,
+  '.umbela.v1.UploadPhotoRequest': UploadPhotoRequest$json,
+  '.umbela.v1.UploadPhotoResponse': UploadPhotoResponse$json,
 };
 
 /// Descriptor for `PhotoService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
@@ -836,4 +1147,12 @@ final $typed_data.Uint8List photoServiceDescriptor = $convert.base64Decode(
     'LnYxLkNyZWF0ZUFsYnVtUmVxdWVzdBoeLnVtYmVsYS52MS5DcmVhdGVBbGJ1bVJlc3BvbnNlEl'
     'IKDVNldEFsYnVtQ292ZXISHy51bWJlbGEudjEuU2V0QWxidW1Db3ZlclJlcXVlc3QaIC51bWJl'
     'bGEudjEuU2V0QWxidW1Db3ZlclJlc3BvbnNlEkkKCkxpc3RQbGFjZXMSHC51bWJlbGEudjEuTG'
-    'lzdFBsYWNlc1JlcXVlc3QaHS51bWJlbGEudjEuTGlzdFBsYWNlc1Jlc3BvbnNl');
+    'lzdFBsYWNlc1JlcXVlc3QaHS51bWJlbGEudjEuTGlzdFBsYWNlc1Jlc3BvbnNlEk8KDFNlYXJj'
+    'aFBob3RvcxIeLnVtYmVsYS52MS5TZWFyY2hQaG90b3NSZXF1ZXN0Gh8udW1iZWxhLnYxLlNlYX'
+    'JjaFBob3Rvc1Jlc3BvbnNlEk8KDExpc3RBSU1vZGVscxIeLnVtYmVsYS52MS5MaXN0QUlNb2Rl'
+    'bHNSZXF1ZXN0Gh8udW1iZWxhLnYxLkxpc3RBSU1vZGVsc1Jlc3BvbnNlEkkKClNldEFJTW9kZW'
+    'wSHC51bWJlbGEudjEuU2V0QUlNb2RlbFJlcXVlc3QaHS51bWJlbGEudjEuU2V0QUlNb2RlbFJl'
+    'c3BvbnNlElgKD0ZpbHRlck5ld1Bob3RvcxIhLnVtYmVsYS52MS5GaWx0ZXJOZXdQaG90b3NSZX'
+    'F1ZXN0GiIudW1iZWxhLnYxLkZpbHRlck5ld1Bob3Rvc1Jlc3BvbnNlEkwKC1VwbG9hZFBob3Rv'
+    'Eh0udW1iZWxhLnYxLlVwbG9hZFBob3RvUmVxdWVzdBoeLnVtYmVsYS52MS5VcGxvYWRQaG90b1'
+    'Jlc3BvbnNl');

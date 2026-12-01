@@ -4,7 +4,6 @@
 //
 
 import "package:connectrpc/connect.dart" as connect;
-
 import "photo.pb.dart" as v1photo;
 
 abstract final class PhotoService {
@@ -124,5 +123,42 @@ abstract final class PhotoService {
     connect.StreamType.unary,
     v1photo.ListPlacesRequest.new,
     v1photo.ListPlacesResponse.new,
+  );
+
+  static const searchPhotos = connect.Spec(
+    '/$name/SearchPhotos',
+    connect.StreamType.unary,
+    v1photo.SearchPhotosRequest.new,
+    v1photo.SearchPhotosResponse.new,
+  );
+
+  /// The models added by the user, and which ones are in use.
+  static const listAIModels = connect.Spec(
+    '/$name/ListAIModels',
+    connect.StreamType.unary,
+    v1photo.ListAIModelsRequest.new,
+    v1photo.ListAIModelsResponse.new,
+  );
+
+  static const setAIModel = connect.Spec(
+    '/$name/SetAIModel',
+    connect.StreamType.unary,
+    v1photo.SetAIModelRequest.new,
+    v1photo.SetAIModelResponse.new,
+  );
+
+  /// Phone backup: ask which hashes the vault lacks, then upload those.
+  static const filterNewPhotos = connect.Spec(
+    '/$name/FilterNewPhotos',
+    connect.StreamType.unary,
+    v1photo.FilterNewPhotosRequest.new,
+    v1photo.FilterNewPhotosResponse.new,
+  );
+
+  static const uploadPhoto = connect.Spec(
+    '/$name/UploadPhoto',
+    connect.StreamType.unary,
+    v1photo.UploadPhotoRequest.new,
+    v1photo.UploadPhotoResponse.new,
   );
 }

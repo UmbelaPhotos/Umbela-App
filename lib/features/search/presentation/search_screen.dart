@@ -12,6 +12,7 @@ import '../../../core/search.dart';
 import '../../../core/utils/image_helpers.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/photo_grid.dart';
+import '../../../core/widgets/photo_thumb.dart';
 import '../../people/presentation/people_tab_screen.dart';
 import '../../viewer/presentation/photo_viewer_screen.dart';
 
@@ -24,6 +25,14 @@ class SearchScreen extends ConsumerStatefulWidget {
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _controller = TextEditingController();
+
+  /// The sentence sent to the server; it goes over Tor, so not on each letter.
+  String _asked = '';
+
+  /// People that must appear in the photos the server finds.
+  final _with = <String>{};
+
+  void _ask() => setState(() => _asked = _controller.text.trim());
 
   @override
   void dispose() {
@@ -67,6 +76,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       autocorrect: false,
                       textInputAction: TextInputAction.search,
                       onChanged: (_) => setState(() {}),
+                      onSubmitted: (_) => _ask(),
                       style: const TextStyle(
                         fontSize: 14,
                         color: AppColors.ink,
@@ -113,6 +123,60 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
+  /// Photos found by what they show, optionally only with some people.
+  List<Widget> _found(
+    BuildContext context,
+    String query,
+    List<String> ids,
+    List<Person> people,
+  ) => [
+    const SliverPadding(
+      padding: EdgeInsets.fromLTRB(16, 18, 16, 0),
+      sliver: SliverToBoxAdapter(
+        child: SectionTitle('Por lo que se ve', icon: AppIcons.search),
+      ),
+    ),
+    if (people.isNotEmpty)
+      SliverToBoxAdapter(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Row(
+            children: [
+              for (final p in people)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: FilterChip(
+                    key: ValueKey('filter-person-${p.id}'),
+                    label: Text(personLabel(p, people)),
+                    selected: _with.contains(p.id),
+                    selectedColor: AppColors.lavender,
+                    backgroundColor: Colors.white,
+                    onSelected: (on) => setState(
+                      () => on ? _with.add(p.id) : _with.remove(p.id),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    if (_asked == query)
+      _Found(query, ids.join(','))
+    else
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        sliver: SliverToBoxAdapter(
+          child: PillButton(
+            key: const ValueKey('search-photos'),
+            label: 'Buscar «$query» en las fotos',
+            ghost: true,
+            onPressed: _ask,
+          ),
+        ),
+      ),
+  ];
+
   Widget _body(
     BuildContext context,
     String query,
@@ -124,11 +188,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         'Busca por nombre, lugar o fecha.\nEj.: "Mamá", "León", "agosto 2026", "ayer".',
       );
     }
-    if (r.isEmpty) {
-      return const _Hint('Sin resultados');
-    }
+    final ids = _with.where((id) => people.any((p) => p.id == id)).toList()
+      ..sort();
     return CustomScrollView(
       slivers: [
+        if (r.isEmpty && _asked != query.trim())
+          const SliverToBoxAdapter(child: _Hint('Sin resultados')),
         if (r.people.isNotEmpty)
           SliverToBoxAdapter(
             child: _Section(
@@ -205,9 +270,59 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ),
           ...timelineSlivers(r.photos, (p) => openPhoto(context, p, r.photos)),
         ],
+        ..._found(context, query.trim(), ids, people),
         const SliverToBoxAdapter(child: SizedBox(height: 30)),
       ],
     );
+  }
+}
+
+class _Found extends ConsumerWidget {
+  const _Found(this.query, this.people);
+  final String query;
+  final String people;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final search = photoSearchProvider((query: query, people: people));
+    return ref
+        .watch(search)
+        .when(
+          loading: () => const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          ),
+          error: (_, _) => SliverToBoxAdapter(
+            child: Center(
+              child: TextButton(
+                onPressed: () => ref.invalidate(search),
+                child: const Text('No se pudo buscar. Reintentar'),
+              ),
+            ),
+          ),
+          data: (photos) => photos.isEmpty
+              ? const SliverToBoxAdapter(child: _Hint('Ninguna foto coincide'))
+              // Best match first, so they are not grouped by date.
+              : SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  sliver: SliverGrid.builder(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          mainAxisSpacing: masonryGap,
+                          crossAxisSpacing: masonryGap,
+                        ),
+                    itemCount: photos.length,
+                    itemBuilder: (_, i) => GestureDetector(
+                      key: ValueKey('found-${photos[i].id}'),
+                      onTap: () => openPhoto(context, photos[i], photos),
+                      child: PhotoThumb(photos[i]),
+                    ),
+                  ),
+                ),
+        );
   }
 }
 

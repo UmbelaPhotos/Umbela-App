@@ -133,6 +133,13 @@ class MockPhotoRepository implements PhotoRepository {
       iso: 100,
       aperture: 1.8,
       encryptedAtRest: true,
+      latitude: 21.1236,
+      longitude: -101.6860,
+      width: 4032,
+      height: 3024,
+      title: 'IMG_2043.jpg',
+      description: 'Cumpleaños en el jardín',
+      addedAt: DateTime(2026, 9, 15, 9, 10),
       faces: const [
         FaceInPhoto(personId: 'p1', name: 'Mamá', confidence: 0.98, seed: 0),
         FaceInPhoto(personId: 'p2', name: 'Carlos', confidence: 0.94, seed: 1),
@@ -259,10 +266,74 @@ class MockAlbumRepository implements AlbumRepository {
   }
 }
 
+class MockAiRepository implements AiRepository {
+  var _models = const [
+    AiModel(
+      id: 'm1',
+      name: 'yunet-int8',
+      type: AiModelType.faceDetection,
+      active: true,
+    ),
+    AiModel(id: 'm2', name: 'yolo11n', type: AiModelType.detection),
+    AiModel(id: 'm3', name: 'yolo11n-cls', type: AiModelType.classification),
+  ];
+
+  @override
+  Future<List<AiModel>> models() async {
+    await Future<void>.delayed(_latency);
+    return _models;
+  }
+
+  @override
+  Future<List<AiModel>> setModel(
+    AiModelType type,
+    String modelId, {
+    bool active = true,
+  }) async {
+    await Future<void>.delayed(_latency);
+    return _models = [
+      for (final m in _models)
+        AiModel(
+          id: m.id,
+          name: m.name,
+          type: m.type,
+          active: m.type != type
+              ? m.active
+              : type.single
+              ? m.id == modelId
+              : m.id == modelId
+              ? active
+              : m.active,
+        ),
+    ];
+  }
+
+  @override
+  Future<List<Photo>> search(
+    String query, {
+    List<String> personIds = const [],
+  }) async {
+    await Future<void>.delayed(_latency);
+    return MockData.photos(count: 6);
+  }
+}
+
 class MockPlaceRepository implements PlaceRepository {
   @override
   Future<List<Place>> list() async {
     await Future<void>.delayed(_latency);
     return MockData.places;
   }
+}
+
+class MockBackupRepository implements BackupRepository {
+  @override
+  Future<List<String>> missing(List<String> hashes) async => hashes;
+
+  @override
+  Future<bool> upload({
+    required Uint8List data,
+    required String filename,
+    required DateTime takenAt,
+  }) async => true;
 }

@@ -27,6 +27,16 @@ service PhotoService {
   rpc SetAlbumCover(SetAlbumCoverRequest) returns (SetAlbumCoverResponse);
 
   rpc ListPlaces(ListPlacesRequest) returns (ListPlacesResponse);
+
+  rpc SearchPhotos(SearchPhotosRequest) returns (SearchPhotosResponse);
+
+  // The models added by the user, and which ones are in use.
+  rpc ListAIModels(ListAIModelsRequest) returns (ListAIModelsResponse);
+  rpc SetAIModel(SetAIModelRequest) returns (SetAIModelResponse);
+
+  // Phone backup: ask which hashes the vault lacks, then upload those.
+  rpc FilterNewPhotos(FilterNewPhotosRequest) returns (FilterNewPhotosResponse);
+  rpc UploadPhoto(UploadPhotoRequest) returns (UploadPhotoResponse);
 }
 
 message Chunk {
@@ -103,6 +113,35 @@ message PhotoDetails {
   bool encrypted_at_rest = 8;
   bool favorite = 9;
   repeated FaceInPhoto faces = 10;
+  string title = 11;
+  string description = 12;
+  // When the photo reached the vault.
+  int64 added_at_unix = 13;
+  // One for each detection or classification model that is on.
+  repeated ModelResults model_results = 14;
+}
+message Detection {
+  string label = 1;
+  float confidence = 2;
+  // The box is relative to the photo: 0 is the top/left edge and 1 the
+  // bottom/right edge.
+  float min_x = 3;
+  float min_y = 4;
+  float max_x = 5;
+  float max_y = 6;
+}
+message Classification {
+  string label = 1;
+  float confidence = 2;
+}
+message ModelResults {
+  string model_name = 1;
+  // detection or classification.
+  string type = 2;
+  // The model has not processed the photo yet.
+  bool pending = 3;
+  repeated Detection detections = 4;
+  repeated Classification classifications = 5;
 }
 message GetPhotoDetailsRequest {
   string photo_id = 1;
@@ -205,7 +244,66 @@ message CreateAlbumResponse {
   AlbumSummary album = 1;
 }
 
+message SearchPhotosRequest {
+  string query = 1;
+  // Only photos where every one of these people appears.
+  repeated string person_ids = 2;
+  // Max results; 0 means the server default. The server caps it.
+  int32 limit = 3;
+}
+message SearchHit {
+  PhotoSummary photo = 1;
+  float score = 2;
+}
+message SearchPhotosResponse {
+  // Best match first.
+  repeated SearchHit hits = 1;
+}
+
+message AIModelSummary {
+  string id = 1;
+  string name = 2;
+  // face_detection, face_embedding, search, detection or classification.
+  string type = 3;
+  // Selected (faces and search, one for each type) or turned on (the rest).
+  bool active = 4;
+}
+message ListAIModelsRequest {}
+message ListAIModelsResponse {
+  repeated AIModelSummary models = 1;
+}
+message SetAIModelRequest {
+  string type = 1;
+  // For search the model is selected, and an empty id selects the bundled one.
+  // Face models can only be replaced in the server.
+  string model_id = 2;
+  // Only for detection and classification: turns the model on or off.
+  bool active = 3;
+}
+message SetAIModelResponse {
+  repeated AIModelSummary models = 1;
+}
+
 message ListPlacesRequest {}
 message ListPlacesResponse {
   repeated PlaceSummary places = 1;
+}
+message FilterNewPhotosRequest {
+  // Hex SHA-256 of the original files.
+  repeated string hashes = 1;
+}
+message FilterNewPhotosResponse {
+  // The subset of hashes the vault does not have yet.
+  repeated string missing = 1;
+}
+
+message UploadPhotoRequest {
+  bytes data = 1;
+  string filename = 2;
+  // Used only when the file has no EXIF date.
+  int64 captured_at_unix = 3;
+}
+message UploadPhotoResponse {
+  string photo_id = 1;
+  bool duplicate = 2;
 }

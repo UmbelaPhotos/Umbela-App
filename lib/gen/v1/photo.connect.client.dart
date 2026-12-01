@@ -4,11 +4,10 @@
 //
 
 import "package:connectrpc/connect.dart" as connect;
-
 import "photo.pb.dart" as v1photo;
 import "photo.connect.spec.dart" as specs;
 
-extension type PhotoServiceClient(connect.Transport _transport) {
+extension type PhotoServiceClient (connect.Transport _transport) {
   Future<v1photo.GetTimelineResponse> getTimeline(
     v1photo.GetTimelineRequest input, {
     connect.Headers? headers,
@@ -276,6 +275,93 @@ extension type PhotoServiceClient(connect.Transport _transport) {
   }) {
     return connect.Client(_transport).unary(
       specs.PhotoService.listPlaces,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  Future<v1photo.SearchPhotosResponse> searchPhotos(
+    v1photo.SearchPhotosRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.PhotoService.searchPhotos,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  /// The models added by the user, and which ones are in use.
+  Future<v1photo.ListAIModelsResponse> listAIModels(
+    v1photo.ListAIModelsRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.PhotoService.listAIModels,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  Future<v1photo.SetAIModelResponse> setAIModel(
+    v1photo.SetAIModelRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.PhotoService.setAIModel,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  /// Phone backup: ask which hashes the vault lacks, then upload those.
+  Future<v1photo.FilterNewPhotosResponse> filterNewPhotos(
+    v1photo.FilterNewPhotosRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.PhotoService.filterNewPhotos,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  Future<v1photo.UploadPhotoResponse> uploadPhoto(
+    v1photo.UploadPhotoRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.PhotoService.uploadPhoto,
       input,
       signal: signal,
       headers: headers,

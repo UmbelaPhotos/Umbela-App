@@ -70,6 +70,7 @@ class _SessionLockState extends ConsumerState<SessionLock>
     if (ref.read(securityProvider).value?.biometric != true) return;
     ref.read(sessionTokenProvider.notifier).clear();
     ref.read(pendingUnlockProvider.notifier).set(false);
+    ref.read(securityProvider.notifier).wipeKeks();
     if (!useMock) ref.read(connectClientProvider).close();
     widget.onLocked();
   }

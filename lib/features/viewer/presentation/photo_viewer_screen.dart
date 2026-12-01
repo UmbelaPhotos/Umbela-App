@@ -16,6 +16,7 @@ import '../../../core/utils/image_helpers.dart';
 import '../../../core/utils/thumb_interest.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/person_avatar.dart';
+import 'model_results.dart';
 
 const _months = [
   'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', //
@@ -84,6 +85,18 @@ class _PhotoViewerScreenState extends ConsumerState<PhotoViewerScreen> {
     _photos = list;
     _index = i < 0 ? 0 : i;
     _pager = PageController(initialPage: _index);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _refreshPending(_currentId);
+    });
+  }
+
+  /// Cached details taken before a model reached the photo are asked again.
+  void _refreshPending(String id) {
+    if (!ref.exists(photoDetailsProvider(id))) return;
+    final cached = ref.read(photoDetailsProvider(id)).value;
+    if (cached?.modelResults.any((r) => r.pending) ?? false) {
+      ref.invalidate(photoDetailsProvider(id));
+    }
   }
 
   @override
@@ -100,6 +113,7 @@ class _PhotoViewerScreenState extends ConsumerState<PhotoViewerScreen> {
       _index = i;
       _zoomed = false;
     });
+    _refreshPending(_photos[i].id);
     // Warm the neighbours so the next swipe shows a picture straight away.
     for (final n in [i - 1, i + 1]) {
       if (n >= 0 && n < _photos.length) {
@@ -114,7 +128,7 @@ class _PhotoViewerScreenState extends ConsumerState<PhotoViewerScreen> {
     final id = _currentId;
     final details = ref.watch(photoDetailsProvider(id));
     return Scaffold(
-      backgroundColor: AppColors.viewerBg,
+      backgroundColor: AppColors.photoBg,
       body: Stack(
         children: [
           const Positioned.fill(
@@ -123,7 +137,7 @@ class _PhotoViewerScreenState extends ConsumerState<PhotoViewerScreen> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF6B2D97), AppColors.viewerBg],
+                  colors: [AppColors.photoBgTop, AppColors.photoBg],
                 ),
               ),
             ),
@@ -173,7 +187,7 @@ class _PhotoViewerScreenState extends ConsumerState<PhotoViewerScreen> {
                   ),
                 ),
               ],
-              data: (d) => _sheetChildren(context, d),
+              data: (d) => _sheetChildren(context, ref, d),
             ),
           ),
           SafeArea(child: _TopBar(id, key: ValueKey('bar-$id'))),
@@ -257,21 +271,33 @@ class _PhotoAreaState extends ConsumerState<_PhotoArea> {
     final initial = widget.initial;
     final meta = initial ?? ref.watch(photoMetaProvider(photoId));
     thumbInterest.pin(photoId);
-    final thumb = ref.watch(thumbnailProvider(photoId)).value;
-    final full = _wantFull
-        ? ref.watch(photoBytesProvider(photoId)).value
+    final details = widget.active
+        ? ref.watch(photoDetailsProvider(photoId)).value
         : null;
+    final results = details?.modelResults ?? const <ModelResults>[];
+    final thumb = ref.watch(thumbnailProvider(photoId)).value;
+    final fullAsync = _wantFull ? ref.watch(photoBytesProvider(photoId)) : null;
+    final full = fullAsync?.value;
     final hasThumb = thumb != null && thumb.isNotEmpty;
     final hasFull = full != null && full.isNotEmpty;
     final blurhash = meta?.blurhash ?? '';
+    // Spinner until the original arrives (not on pages the user has not
+    // stopped on, nor once the download has ended, even if it failed).
+    final loadingFull =
+        widget.active && (fullAsync == null || fullAsync.isLoading);
     if (!hasThumb && !hasFull && blurhash.isEmpty) {
-      return const Center(
-        child: Icon(
-          AppIcons.image,
-          key: ValueKey('viewer-placeholder'),
-          size: 84,
-          color: Color(0x40FFFFFF),
-        ),
+      return Stack(
+        children: [
+          const Center(
+            child: Icon(
+              AppIcons.image,
+              key: ValueKey('viewer-placeholder'),
+              size: 84,
+              color: Color(0x40FFFFFF),
+            ),
+          ),
+          if (loadingFull) const _FullSpinner(),
+        ],
       );
     }
     final aspect = (meta?.aspect ?? 0) > 0
@@ -279,49 +305,90 @@ class _PhotoAreaState extends ConsumerState<_PhotoArea> {
         : (meta?.tall ?? false)
         ? 3 / 4
         : 4 / 3;
-    return InteractiveViewer(
-      transformationController: _transform,
-      maxScale: 5,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Same box for blurhash and thumbnail so they line up.
-          Center(
-            child: AspectRatio(
-              aspectRatio: aspect,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (blurhash.isNotEmpty) BlurHash(hash: blurhash),
-                  if (hasThumb)
-                    Image.memory(
-                      thumb,
-                      key: const ValueKey('viewer-thumb'),
-                      fit: BoxFit.cover,
-                      gaplessPlayback: true,
-                    ),
-                ],
-              ),
-            ),
-          ),
-          if (hasFull)
-            Center(
-              child: Image.memory(
-                full,
-                key: const ValueKey('viewer-image'),
-                fit: BoxFit.contain,
-                gaplessPlayback: true,
-                frameBuilder: (_, child, frame, sync) => AnimatedOpacity(
-                  opacity: sync || frame != null ? 1 : 0,
-                  duration: const Duration(milliseconds: 250),
-                  child: child,
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        InteractiveViewer(
+          transformationController: _transform,
+          maxScale: 5,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              // Same box for blurhash and thumbnail so they line up.
+              Center(
+                child: AspectRatio(
+                  aspectRatio: aspect,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (blurhash.isNotEmpty) BlurHash(hash: blurhash),
+                      if (hasThumb)
+                        Image.memory(
+                          thumb,
+                          key: const ValueKey('viewer-thumb'),
+                          fit: BoxFit.cover,
+                          gaplessPlayback: true,
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-        ],
-      ),
+              if (hasFull)
+                Center(
+                  child: Image.memory(
+                    full,
+                    key: const ValueKey('viewer-image'),
+                    fit: BoxFit.contain,
+                    gaplessPlayback: true,
+                    frameBuilder: (_, child, frame, sync) => AnimatedOpacity(
+                      opacity: sync || frame != null ? 1 : 0,
+                      duration: const Duration(milliseconds: 250),
+                      child: child,
+                    ),
+                  ),
+                ),
+              if (results.any((r) => r.detections.isNotEmpty))
+                Center(
+                  child: AspectRatio(
+                    aspectRatio: details!.width > 0 && details.height > 0
+                        ? details.width / details.height
+                        : aspect,
+                    child: DetectionBoxes(results),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (results.any((r) => r.classifications.isNotEmpty))
+          Positioned(
+            left: 16,
+            right: 52, // leaves room for the spinner
+            bottom: MediaQuery.sizeOf(context).height * 0.085 + 8,
+            child: ClassificationTags(results),
+          ),
+        if (loadingFull) const _FullSpinner(),
+      ],
     );
   }
+}
+
+/// White spinner at the bottom right, above the collapsed details sheet.
+class _FullSpinner extends StatelessWidget {
+  const _FullSpinner();
+
+  @override
+  Widget build(BuildContext context) => Positioned(
+    right: 16,
+    bottom: MediaQuery.sizeOf(context).height * 0.085 + 12,
+    child: const IgnorePointer(
+      child: SizedBox(
+        key: ValueKey('viewer-full-spinner'),
+        width: 22,
+        height: 22,
+        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+      ),
+    ),
+  );
 }
 
 class _TopBar extends ConsumerStatefulWidget {
@@ -421,86 +488,94 @@ class _TopBarState extends ConsumerState<_TopBar> {
   }
 }
 
+void _toastMsg(ScaffoldMessengerState messenger, String msg) => messenger
+  ..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(content: Text(msg)));
+
+/// Album picker, then the add. Shared by the ⋮ menu and the details sheet.
+Future<void> addToAlbumFlow(
+  BuildContext context,
+  WidgetRef ref,
+  String photoId,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final choice = await showModalBottomSheet<_AlbumChoice>(
+    context: context,
+    backgroundColor: Colors.white,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.r28)),
+    ),
+    builder: (_) => const _AlbumSheet(),
+  );
+  if (choice == null || !context.mounted) return;
+  try {
+    var album = choice.album;
+    album ??= await ref.read(albumRepositoryProvider).create(choice.newName!);
+    await ref.read(photoRepositoryProvider).addToAlbum(photoId, album.id);
+    ref.invalidate(albumsProvider);
+    ref.invalidate(albumPhotosProvider(album.id));
+    _toastMsg(messenger, 'Añadida a «${album.name}»');
+  } catch (_) {
+    _toastMsg(messenger, 'No se pudo agregar al álbum');
+  }
+}
+
+/// Confirms, deletes and leaves the viewer.
+Future<void> deletePhotoFlow(
+  BuildContext context,
+  WidgetRef ref,
+  String photoId,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.r28),
+      ),
+      title: const Text('¿Eliminar esta foto?'),
+      content: const Text(
+        'Se borra del servidor, con su miniatura y sus álbumes. '
+        'No se puede deshacer.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Cancelar'),
+        ),
+        TextButton(
+          key: const ValueKey('confirm-delete'),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: const Text(
+            'Eliminar',
+            style: TextStyle(color: AppColors.destructive),
+          ),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  try {
+    await ref.read(photoRepositoryProvider).delete(photoId);
+  } catch (_) {
+    _toastMsg(messenger, 'No se pudo eliminar la foto');
+    return;
+  }
+  // Everything that lists photos must forget this one.
+  ref.invalidate(albumsProvider);
+  ref.invalidate(albumPhotosProvider);
+  ref.invalidate(peopleProvider);
+  ref.invalidate(personDetailsProvider);
+  unawaited(ref.read(timelineProvider.notifier).refresh());
+  if (context.mounted) context.pop();
+}
+
 /// Photo menu: add to an album and delete work; edit is not there yet.
 class _MoreMenu extends ConsumerWidget {
   const _MoreMenu(this.photoId);
   final String photoId;
-
-  void _toast(ScaffoldMessengerState messenger, String msg) => messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(msg)));
-
-  Future<void> _addToAlbum(BuildContext context, WidgetRef ref) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final choice = await showModalBottomSheet<_AlbumChoice>(
-      context: context,
-      backgroundColor: Colors.white,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppRadius.r28),
-        ),
-      ),
-      builder: (_) => const _AlbumSheet(),
-    );
-    if (choice == null || !context.mounted) return;
-    try {
-      var album = choice.album;
-      album ??= await ref.read(albumRepositoryProvider).create(choice.newName!);
-      await ref.read(photoRepositoryProvider).addToAlbum(photoId, album.id);
-      ref.invalidate(albumsProvider);
-      ref.invalidate(albumPhotosProvider(album.id));
-      _toast(messenger, 'Añadida a «${album.name}»');
-    } catch (_) {
-      _toast(messenger, 'No se pudo agregar al álbum');
-    }
-  }
-
-  Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.r28),
-        ),
-        title: const Text('¿Eliminar esta foto?'),
-        content: const Text(
-          'Se borra del servidor, con su miniatura y sus álbumes. '
-          'No se puede deshacer.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            key: const ValueKey('confirm-delete'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              'Eliminar',
-              style: TextStyle(color: AppColors.destructive),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !context.mounted) return;
-    try {
-      await ref.read(photoRepositoryProvider).delete(photoId);
-    } catch (_) {
-      _toast(messenger, 'No se pudo eliminar la foto');
-      return;
-    }
-    // Everything that lists photos must forget this one.
-    ref.invalidate(albumsProvider);
-    ref.invalidate(albumPhotosProvider);
-    ref.invalidate(peopleProvider);
-    ref.invalidate(personDetailsProvider);
-    unawaited(ref.read(timelineProvider.notifier).refresh());
-    if (context.mounted) context.pop();
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -513,8 +588,8 @@ class _MoreMenu extends ConsumerWidget {
         borderRadius: BorderRadius.circular(AppRadius.r16),
       ),
       onSelected: (v) {
-        if (v == 'album') _addToAlbum(context, ref);
-        if (v == 'delete') _delete(context, ref);
+        if (v == 'album') addToAlbumFlow(context, ref, photoId);
+        if (v == 'delete') deletePhotoFlow(context, ref, photoId);
       },
       itemBuilder: (_) => const [
         PopupMenuItem(
@@ -786,7 +861,11 @@ class _FaceAvatar extends ConsumerWidget {
   }
 }
 
-List<Widget> _sheetChildren(BuildContext context, PhotoDetails d) {
+List<Widget> _sheetChildren(
+  BuildContext context,
+  WidgetRef ref,
+  PhotoDetails d,
+) {
   return [
     Row(
       children: [
@@ -851,50 +930,90 @@ List<Widget> _sheetChildren(BuildContext context, PhotoDetails d) {
         ),
       ),
     ],
+    if (d.title.isNotEmpty || d.description.isNotEmpty) ...[
+      const SizedBox(height: 14),
+      if (d.title.isNotEmpty)
+        Text(
+          d.title,
+          key: const ValueKey('viewer-title'),
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+            color: AppColors.ink,
+          ),
+        ),
+      if (d.description.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Text(
+            d.description,
+            style: const TextStyle(fontSize: 12.5, color: AppColors.stem),
+          ),
+        ),
+    ],
     const SizedBox(height: 14),
-    Row(
-      children: [
-        Expanded(
-          child: _Chip(AppIcons.calendar, shortDate(d.photo.takenAt), 'Fecha'),
-        ),
-        const SizedBox(width: 10),
-        Expanded(child: _Chip(AppIcons.mapPin, d.placeName, 'Ubicación')),
-      ],
-    ),
-    const SizedBox(height: 10),
-    Row(
-      children: [
-        Expanded(
-          child: _Chip(
-            AppIcons.camera,
-            'ISO ${d.iso} · f/${d.aperture}',
-            'Cámara',
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _Chip(
-            AppIcons.shieldCheck,
-            d.encryptedAtRest ? 'AES-256' : 'Sin cifrar',
-            'Cifrado en reposo',
-          ),
-        ),
-      ],
-    ),
+    ..._chipRows([
+      _Chip(AppIcons.calendar, shortDate(d.photo.takenAt), 'Fecha'),
+      _Chip(
+        AppIcons.mapPin,
+        d.placeName.isNotEmpty
+            ? d.placeName
+            : d.hasLocation
+            ? '${d.latitude.toStringAsFixed(4)}, ${d.longitude.toStringAsFixed(4)}'
+            : 'Sin ubicación',
+        'Ubicación',
+      ),
+      if (d.width > 0 && d.height > 0)
+        _Chip(AppIcons.image, _dimensions(d.width, d.height), 'Dimensiones'),
+      if (d.addedAt != null)
+        _Chip(AppIcons.calendar, shortDate(d.addedAt!), 'Subida al servidor'),
+      if (d.iso > 0)
+        _Chip(AppIcons.camera, 'ISO ${d.iso} · f/${d.aperture}', 'Cámara'),
+    ]),
+    ...modelResultSections(d.modelResults),
     const SizedBox(height: 16),
     Row(
       children: [
         const Expanded(child: _Action('Editar información')),
         const SizedBox(width: 8),
         Expanded(
-          child: _Action('Agregar a álbum', onTap: () => context.go('/albums')),
+          child: _Action(
+            'Agregar a álbum',
+            onTap: () => addToAlbumFlow(context, ref, d.photo.id),
+          ),
         ),
         const SizedBox(width: 8),
-        const Expanded(child: _Action('Eliminar', destructive: true)),
+        Expanded(
+          child: _Action(
+            'Eliminar',
+            destructive: true,
+            onTap: () => deletePhotoFlow(context, ref, d.photo.id),
+          ),
+        ),
       ],
     ),
   ];
 }
+
+/// "4032 × 3024 · 12 MP"
+String _dimensions(int w, int h) {
+  final mp = (w * h / 1e6).round();
+  return mp >= 1 ? '$w × $h · $mp MP' : '$w × $h';
+}
+
+/// Chips two per row, evenly sized.
+List<Widget> _chipRows(List<Widget> chips) => [
+  for (var i = 0; i < chips.length; i += 2) ...[
+    if (i > 0) const SizedBox(height: 10),
+    Row(
+      children: [
+        Expanded(child: chips[i]),
+        const SizedBox(width: 10),
+        Expanded(child: i + 1 < chips.length ? chips[i + 1] : const SizedBox()),
+      ],
+    ),
+  ],
+];
 
 class _Chip extends StatelessWidget {
   const _Chip(this.icon, this.value, this.label);

@@ -1,3 +1,5 @@
+import 'dart:ui' show Rect;
+
 class Photo {
   const Photo({
     required this.id,
@@ -136,6 +138,14 @@ class PhotoDetails {
     required this.encryptedAtRest,
     required this.faces,
     this.favorite = false,
+    this.latitude = 0,
+    this.longitude = 0,
+    this.width = 0,
+    this.height = 0,
+    this.title = '',
+    this.description = '',
+    this.addedAt,
+    this.modelResults = const [],
   });
 
   final Photo photo;
@@ -146,6 +156,22 @@ class PhotoDetails {
   final bool encryptedAtRest;
   final bool favorite;
   final List<FaceInPhoto> faces;
+
+  /// 0, 0 when the photo has no GPS.
+  final double latitude;
+  final double longitude;
+  final int width;
+  final int height;
+  final String title;
+  final String description;
+
+  /// When the photo reached the vault; null when unknown.
+  final DateTime? addedAt;
+
+  /// One for each detection or classification model that is on.
+  final List<ModelResults> modelResults;
+
+  bool get hasLocation => latitude != 0 || longitude != 0;
 }
 
 class PersonDetails {
@@ -160,4 +186,82 @@ class PersonDetails {
   final List<Album> albums;
   final List<Place> places;
   final List<Photo> photos;
+}
+
+enum AiModelType {
+  faceDetection('face_detection'),
+  faceEmbedding('face_embedding'),
+  search('search'),
+  detection('detection'),
+  classification('classification');
+
+  const AiModelType(this.wire);
+
+  /// Name the server knows the type by.
+  final String wire;
+
+  /// True when exactly one model of the type is in use, the bundled one if no
+  /// other is selected. The other types turn each model on or off.
+  bool get single => this != detection && this != classification;
+}
+
+/// A model the user added to the server. Bundled models are not listed.
+class AiModel {
+  const AiModel({
+    required this.id,
+    required this.name,
+    required this.type,
+    this.active = false,
+  });
+
+  final String id;
+  final String name;
+  final AiModelType type;
+
+  /// Selected, or turned on.
+  final bool active;
+}
+
+class Detection {
+  const Detection({
+    required this.label,
+    required this.confidence,
+    required this.box,
+  });
+
+  final String label;
+
+  /// 0..1
+  final double confidence;
+
+  /// Relative to the photo: 0 is the top/left edge and 1 the bottom/right one.
+  final Rect box;
+}
+
+class Classification {
+  const Classification({required this.label, required this.confidence});
+
+  final String label;
+
+  /// 0..1
+  final double confidence;
+}
+
+/// What a detection or classification model saw in a photo.
+class ModelResults {
+  const ModelResults({
+    required this.modelName,
+    required this.type,
+    this.pending = false,
+    this.detections = const [],
+    this.classifications = const [],
+  });
+
+  final String modelName;
+  final AiModelType type;
+
+  /// The model has not processed the photo yet.
+  final bool pending;
+  final List<Detection> detections;
+  final List<Classification> classifications;
 }

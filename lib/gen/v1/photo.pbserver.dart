@@ -53,6 +53,16 @@ abstract class PhotoServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $0.SetAlbumCoverRequest request);
   $async.Future<$0.ListPlacesResponse> listPlaces(
       $pb.ServerContext ctx, $0.ListPlacesRequest request);
+  $async.Future<$0.SearchPhotosResponse> searchPhotos(
+      $pb.ServerContext ctx, $0.SearchPhotosRequest request);
+  $async.Future<$0.ListAIModelsResponse> listAIModels(
+      $pb.ServerContext ctx, $0.ListAIModelsRequest request);
+  $async.Future<$0.SetAIModelResponse> setAIModel(
+      $pb.ServerContext ctx, $0.SetAIModelRequest request);
+  $async.Future<$0.FilterNewPhotosResponse> filterNewPhotos(
+      $pb.ServerContext ctx, $0.FilterNewPhotosRequest request);
+  $async.Future<$0.UploadPhotoResponse> uploadPhoto(
+      $pb.ServerContext ctx, $0.UploadPhotoRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
@@ -88,6 +98,16 @@ abstract class PhotoServiceBase extends $pb.GeneratedService {
         return $0.SetAlbumCoverRequest();
       case 'ListPlaces':
         return $0.ListPlacesRequest();
+      case 'SearchPhotos':
+        return $0.SearchPhotosRequest();
+      case 'ListAIModels':
+        return $0.ListAIModelsRequest();
+      case 'SetAIModel':
+        return $0.SetAIModelRequest();
+      case 'FilterNewPhotos':
+        return $0.FilterNewPhotosRequest();
+      case 'UploadPhoto':
+        return $0.UploadPhotoRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -128,6 +148,16 @@ abstract class PhotoServiceBase extends $pb.GeneratedService {
         return setAlbumCover(ctx, request as $0.SetAlbumCoverRequest);
       case 'ListPlaces':
         return listPlaces(ctx, request as $0.ListPlacesRequest);
+      case 'SearchPhotos':
+        return searchPhotos(ctx, request as $0.SearchPhotosRequest);
+      case 'ListAIModels':
+        return listAIModels(ctx, request as $0.ListAIModelsRequest);
+      case 'SetAIModel':
+        return setAIModel(ctx, request as $0.SetAIModelRequest);
+      case 'FilterNewPhotos':
+        return filterNewPhotos(ctx, request as $0.FilterNewPhotosRequest);
+      case 'UploadPhoto':
+        return uploadPhoto(ctx, request as $0.UploadPhotoRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }

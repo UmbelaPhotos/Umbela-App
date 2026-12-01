@@ -38,6 +38,11 @@ class _DateScrubberState extends State<DateScrubber> {
   Timer? _hide;
   double _lastOffset = 0;
 
+  /// Where the handle is while dragging. It follows the finger on its own:
+  /// the list's extent changes as months load, so deriving the handle from
+  /// the scroll offset made it jump and lag behind the finger.
+  double _dragTop = 0;
+
   @override
   void initState() {
     super.initState();
@@ -86,11 +91,17 @@ class _DateScrubberState extends State<DateScrubber> {
         : 0;
   }
 
-  void _dragTo(double dy, double travel) {
+  void _dragBy(double dy, double travel) {
     final c = widget.controller;
     if (!c.hasClients || travel <= 0) return;
-    final frac = (dy / travel).clamp(0.0, 1.0);
-    c.jumpTo(frac * _max);
+    setState(() => _dragTop = (_dragTop + dy).clamp(0.0, travel));
+    c.jumpTo((_dragTop / travel) * _max);
+  }
+
+  void _endDrag() {
+    if (!_dragging) return;
+    setState(() => _dragging = false);
+    _wake();
   }
 
   @override
@@ -106,7 +117,7 @@ class _DateScrubberState extends State<DateScrubber> {
           final travel = box.maxHeight - _handleH;
           if (travel <= 0) return const SizedBox.shrink();
           final frac = (c.offset / max).clamp(0.0, 1.0);
-          final top = frac * travel;
+          final top = _dragging ? _dragTop : frac * travel;
           return Stack(
             clipBehavior: Clip.none,
             children: [
@@ -125,17 +136,14 @@ class _DateScrubberState extends State<DateScrubber> {
                       behavior: HitTestBehavior.opaque,
                       onVerticalDragStart: (_) {
                         _hide?.cancel();
-                        setState(() => _dragging = true);
+                        setState(() {
+                          _dragging = true;
+                          _dragTop = top;
+                        });
                       },
-                      onVerticalDragUpdate: (d) {
-                        // Follow the finger: handle top = pointer - half.
-                        final local = top + d.delta.dy;
-                        _dragTo(local, travel);
-                      },
-                      onVerticalDragEnd: (_) {
-                        setState(() => _dragging = false);
-                        _wake();
-                      },
+                      onVerticalDragUpdate: (d) => _dragBy(d.delta.dy, travel),
+                      onVerticalDragEnd: (_) => _endDrag(),
+                      onVerticalDragCancel: _endDrag,
                       child: Align(
                         alignment: Alignment.centerRight,
                         child: Container(

@@ -1,3 +1,4 @@
+import 'dart:io' show File;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -10,6 +11,8 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_theme.dart';
 import '../network/tor_proxy_service.dart';
 import '../providers.dart';
+import '../security/profile.dart';
+import '../security/security_controller.dart';
 import 'security_sheet.dart';
 
 /// White card with a very soft lilac border and a purple-tinted shadow.
@@ -152,21 +155,50 @@ class TorStatusDot extends ConsumerWidget {
   }
 }
 
-/// Header logo: while Tor is still connecting it breathes and a ring spins
-/// around it, so the user knows the network is loading.
-class _HeaderLogo extends ConsumerStatefulWidget {
-  const _HeaderLogo();
+/// A profile's circle: its colour, or its picture when it has one.
+class ProfileCircle extends StatelessWidget {
+  const ProfileCircle({super.key, required this.profile, this.size = 40});
+
+  final Profile profile;
+  final double size;
 
   @override
-  ConsumerState<_HeaderLogo> createState() => _HeaderLogoState();
+  Widget build(BuildContext context) {
+    final path = profile.imagePath;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: profile.color.color,
+        image: path == null
+            ? null
+            : DecorationImage(image: FileImage(File(path)), fit: BoxFit.cover),
+      ),
+    );
+  }
 }
 
-class _HeaderLogoState extends ConsumerState<_HeaderLogo>
+/// Header button for the active profile. While Tor or the server are still
+/// connecting it breathes and a ring spins around it, so the user knows the
+/// network is loading. Tapping opens the profile / security sheet.
+class _ProfileButton extends ConsumerStatefulWidget {
+  const _ProfileButton();
+
+  @override
+  ConsumerState<_ProfileButton> createState() => _ProfileButtonState();
+}
+
+class _ProfileButtonState extends ConsumerState<_ProfileButton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1600),
   );
+
+  bool _isConnecting() =>
+      ref.read(torStatusProvider).value != TorStatus.connected ||
+      !ref.read(serverReachableProvider);
 
   void _sync(bool connecting) {
     if (connecting && !_ctrl.isAnimating) {
@@ -181,8 +213,7 @@ class _HeaderLogoState extends ConsumerState<_HeaderLogo>
   @override
   void initState() {
     super.initState();
-    final status = ref.read(torStatusProvider).value;
-    _sync(status != TorStatus.connected);
+    _sync(_isConnecting());
   }
 
   @override
@@ -193,61 +224,63 @@ class _HeaderLogoState extends ConsumerState<_HeaderLogo>
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(torStatusProvider, (_, next) {
-      _sync(next.value != TorStatus.connected);
-    });
+    ref.listen(torStatusProvider, (_, _) => _sync(_isConnecting()));
+    ref.listen(serverReachableProvider, (_, _) => _sync(_isConnecting()));
     final status = ref.watch(torStatusProvider).value;
-    final connecting = status != TorStatus.connected;
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, child) {
-        final t = _ctrl.value;
-        final pulse = connecting ? (math.sin(t * 2 * math.pi) + 1) / 2 : 0.0;
-        return SizedBox(
-          width: 40,
-          height: 40,
-          child: Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              if (connecting)
-                Transform.rotate(
-                  angle: t * 2 * math.pi,
-                  child: SizedBox(
-                    width: 46,
-                    height: 46,
-                    child: CustomPaint(painter: _HeaderRingPainter()),
+    final reachable = ref.watch(serverReachableProvider);
+    final connecting = status != TorStatus.connected || !reachable;
+    final profile = ref.watch(securityProvider).value?.active;
+    return GestureDetector(
+      key: const ValueKey('settings'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showSecuritySheet(context),
+      child: AnimatedBuilder(
+        animation: _ctrl,
+        builder: (context, _) {
+          final t = _ctrl.value;
+          final pulse = connecting ? (math.sin(t * 2 * math.pi) + 1) / 2 : 0.0;
+          return SizedBox(
+            width: 42,
+            height: 42,
+            child: Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                if (connecting)
+                  Transform.rotate(
+                    angle: t * 2 * math.pi,
+                    child: SizedBox(
+                      width: 46,
+                      height: 46,
+                      child: CustomPaint(painter: _HeaderRingPainter()),
+                    ),
+                  ),
+                Transform.scale(
+                  scale: 1 + 0.06 * pulse,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.floral.withValues(
+                            alpha: connecting ? 0.25 + 0.35 * pulse : 0.3,
+                          ),
+                          blurRadius: connecting ? 12 : 6,
+                          spreadRadius: connecting ? 1 + 2 * pulse : 0,
+                        ),
+                      ],
+                    ),
+                    child: profile == null
+                        ? const SizedBox(width: 34, height: 34)
+                        : ProfileCircle(profile: profile, size: 34),
                   ),
                 ),
-              Transform.scale(
-                scale: 1 + 0.06 * pulse,
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.lavender, width: 2),
-                    boxShadow: connecting
-                        ? [
-                            BoxShadow(
-                              color: AppColors.floral.withValues(
-                                alpha: 0.25 + 0.35 * pulse,
-                              ),
-                              blurRadius: 12,
-                              spreadRadius: 1 + 2 * pulse,
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: child,
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-      child: ClipOval(
-        child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
+                const Positioned(right: 2, bottom: 2, child: TorStatusDot()),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -271,7 +304,7 @@ class _HeaderRingPainter extends CustomPainter {
   bool shouldRepaint(_HeaderRingPainter old) => false;
 }
 
-/// Logo + pill search + avatar with Tor dot.
+/// Pill search + the active profile's circle (with the Tor dot).
 class AppHeader extends StatelessWidget {
   const AppHeader({super.key, this.translucent = false});
 
@@ -287,8 +320,6 @@ class AppHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       child: Row(
         children: [
-          const _HeaderLogo(),
-          const SizedBox(width: 10),
           Expanded(
             child: GestureDetector(
               key: const ValueKey('search-bar'),
@@ -319,26 +350,7 @@ class AppHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          GestureDetector(
-            key: const ValueKey('settings'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () => showSecuritySheet(context),
-            child: const Stack(
-              clipBehavior: Clip.none,
-              children: [
-                SizedBox(
-                  width: 38,
-                  height: 38,
-                  child: Icon(
-                    AppIcons.moreVertical,
-                    size: 22,
-                    color: AppColors.ink,
-                  ),
-                ),
-                Positioned(right: 2, bottom: 2, child: TorStatusDot()),
-              ],
-            ),
-          ),
+          const _ProfileButton(),
         ],
       ),
     );

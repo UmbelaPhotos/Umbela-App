@@ -1,6 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
+import 'package:path_provider/path_provider.dart';
 import 'package:tor/tor.dart';
+
+import 'bridges.dart';
+import 'onion_auth.dart';
 
 enum TorStatus { disconnected, connecting, connected }
 
@@ -13,6 +18,16 @@ abstract class TorProxyService {
 
   Future<void> start();
   Future<void> stop();
+
+  /// Gives Tor the x25519 key that authorizes this phone on [onion]. Call it
+  /// after [start] and before connecting.
+  Future<void> authorizeOnion(String onion, Uint8List privateKey);
+
+  /// Makes the next [start] connect through [lines] (see [parseBridges]);
+  /// empty means directly. If Tor is running with other bridges it is
+  /// stopped. Returns true when it was, so callers drop connections that
+  /// went through it.
+  Future<bool> applyBridges(List<String> lines);
 }
 
 class _StatusHolder {
@@ -60,6 +75,37 @@ class ArtiTorProxyService implements TorProxyService {
     await Tor.instance.stop();
     _holder.set(TorStatus.disconnected);
   }
+
+  final _bridges = BridgeStore();
+
+  /// What the running (or last started) Tor was told; null before the first.
+  List<String>? _applied;
+
+  @override
+  Future<bool> applyBridges(List<String> lines) async {
+    final before = _applied ?? await _bridges.read();
+    final same =
+        before.length == lines.length &&
+        [for (var i = 0; i < lines.length; i++) before[i] == lines[i]]
+            .every((e) => e);
+    _applied = lines;
+    if (same) return false;
+    await _bridges.write(lines);
+    if (status == TorStatus.disconnected) return false;
+    await stop();
+    return true;
+  }
+
+  @override
+  Future<void> authorizeOnion(String onion, Uint8List privateKey) async {
+    // The plugin keeps Arti's state under <app support>/tor_state.
+    final base = (await getApplicationSupportDirectory()).path;
+    await writeOnionClientAuth(
+      stateDir: '$base/tor_state',
+      onion: onion,
+      privateKey: privateKey,
+    );
+  }
 }
 
 /// Uses an already-running SOCKS5 proxy (Orbot, system `tor`, ...). Meant for
@@ -88,4 +134,13 @@ class ExternalSocksProxyService implements TorProxyService {
 
   @override
   Future<void> stop() async => _holder.set(TorStatus.disconnected);
+
+  /// An external Tor is configured outside the app: put
+  /// `<onion>:descriptor:x25519:<key>` in its `ClientOnionAuthDir`.
+  @override
+  Future<void> authorizeOnion(String onion, Uint8List privateKey) async {}
+
+  /// Bridges belong to the Tor you run yourself.
+  @override
+  Future<bool> applyBridges(List<String> lines) async => false;
 }

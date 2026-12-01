@@ -5,8 +5,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../core/providers.dart';
 import '../../../core/security/pairing.dart';
-import '../../../core/security/security_controller.dart';
 import '../../../core/widgets/common.dart';
 
 /// Scans the QR printed by `umbela pair` and stores the pairing data.
@@ -27,8 +27,10 @@ class _QrScanScreenState extends ConsumerState<QrScanScreen> {
     if (raw.isEmpty) return;
     _busy = true;
     try {
-      final data = PairingData.parse(raw.first);
-      await ref.read(securityProvider.notifier).pair(data);
+      // Valid QR: the landing page asks for the user and creates the profile.
+      ref
+          .read(pendingPairingProvider.notifier)
+          .set(PairingData.parse(raw.first));
       if (mounted) context.pop();
     } on PairingFormatException catch (e) {
       setState(() => _error = e.message);

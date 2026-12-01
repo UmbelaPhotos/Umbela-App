@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Umbela sube las fotos de este teléfono a tu servidor privado.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Umbela usa la cámara para escanear el QR de tu servidor.</string>
 	<key>NSFaceIDUsageDescription</key>

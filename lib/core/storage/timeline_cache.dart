@@ -23,13 +23,16 @@ class CachedTimeline {
 /// The cap matters: the whole library's blurhashes would be megabytes, read
 /// and decoded on every start. Older months are fetched when scrolled to.
 class TimelineCache {
-  TimelineCache([FlutterSecureStorage? storage])
+  TimelineCache({this.profileId, FlutterSecureStorage? storage})
     : _storage = storage ?? const FlutterSecureStorage();
+
+  /// One cache per profile: a library must never show another one's photos.
+  final String? profileId;
 
   final FlutterSecureStorage _storage;
 
   static const maxPhotos = 1000;
-  static const _key = 'timeline_cache_v2';
+  String get _key => 'timeline_cache_v2_${profileId ?? ''}';
 
   Future<CachedTimeline> read() async {
     try {

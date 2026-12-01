@@ -119,7 +119,19 @@ class TimelineController extends AsyncNotifier<TimelineState> {
 
   @override
   Future<TimelineState> build() async {
+    final state = await _build();
+    // Months already on screen asked for photos before this state existed
+    // (e.g. after switching profile): ask again now that the buckets are here.
+    Future(() {
+      if (ref.mounted) _scheduleLoad();
+    });
+    return state;
+  }
+
+  Future<TimelineState> _build() async {
     final token = ref.watch(sessionTokenProvider);
+    // A different profile is a different library: start over.
+    ref.watch(activeProfileIdProvider);
     ref.onDispose(() => _debounce?.cancel());
 
     final cached = await ref.read(timelineCacheProvider).read();
