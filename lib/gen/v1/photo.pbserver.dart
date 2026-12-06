@@ -27,6 +27,8 @@ abstract class PhotoServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $0.GetTimelineBucketsRequest request);
   $async.Future<$0.Chunk> streamThumbnail(
       $pb.ServerContext ctx, $0.GetThumbnailRequest request);
+  $async.Future<$0.Chunk> streamIntermediateImage(
+      $pb.ServerContext ctx, $0.GetIntermediateImageRequest request);
   $async.Future<$0.Chunk> streamFullImage(
       $pb.ServerContext ctx, $0.GetFullImageRequest request);
   $async.Future<$0.GetPhotoDetailsResponse> getPhotoDetails(
@@ -72,6 +74,8 @@ abstract class PhotoServiceBase extends $pb.GeneratedService {
         return $0.GetTimelineBucketsRequest();
       case 'StreamThumbnail':
         return $0.GetThumbnailRequest();
+      case 'StreamIntermediateImage':
+        return $0.GetIntermediateImageRequest();
       case 'StreamFullImage':
         return $0.GetFullImageRequest();
       case 'GetPhotoDetails':
@@ -122,6 +126,9 @@ abstract class PhotoServiceBase extends $pb.GeneratedService {
         return getTimelineBuckets(ctx, request as $0.GetTimelineBucketsRequest);
       case 'StreamThumbnail':
         return streamThumbnail(ctx, request as $0.GetThumbnailRequest);
+      case 'StreamIntermediateImage':
+        return streamIntermediateImage(
+            ctx, request as $0.GetIntermediateImageRequest);
       case 'StreamFullImage':
         return streamFullImage(ctx, request as $0.GetFullImageRequest);
       case 'GetPhotoDetails':

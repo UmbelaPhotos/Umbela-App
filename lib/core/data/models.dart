@@ -103,6 +103,7 @@ class Place {
     required this.photoCount,
     this.latitude = 0,
     this.longitude = 0,
+    this.coverPhotoId = '',
   });
 
   final String id;
@@ -110,6 +111,7 @@ class Place {
   final int photoCount;
   final double latitude;
   final double longitude;
+  final String coverPhotoId;
 }
 
 class FaceInPhoto {

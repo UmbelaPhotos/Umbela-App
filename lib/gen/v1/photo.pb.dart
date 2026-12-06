@@ -697,6 +697,69 @@ class GetThumbnailRequest extends $pb.GeneratedMessage {
   void clearMaxSize() => $_clearField(2);
 }
 
+class GetIntermediateImageRequest extends $pb.GeneratedMessage {
+  factory GetIntermediateImageRequest({
+    $core.String? photoId,
+  }) {
+    final result = GetIntermediateImageRequest._();
+    if (photoId != null) result.photoId = photoId;
+    return result;
+  }
+
+  GetIntermediateImageRequest._();
+
+  factory GetIntermediateImageRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetIntermediateImageRequest()..mergeFromBuffer(data, registry);
+  factory GetIntermediateImageRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      GetIntermediateImageRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetIntermediateImageRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: GetIntermediateImageRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'photoId')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetIntermediateImageRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetIntermediateImageRequest copyWith(
+          void Function(GetIntermediateImageRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as GetIntermediateImageRequest))
+          as GetIntermediateImageRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use GetIntermediateImageRequest() / GetIntermediateImageRequest.new instead')
+  static GetIntermediateImageRequest create() =>
+      GetIntermediateImageRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      GetIntermediateImageRequest._();
+  @$core.override
+  GetIntermediateImageRequest createEmptyInstance() =>
+      GetIntermediateImageRequest._();
+  @$core.pragma('dart2js:noInline')
+  static GetIntermediateImageRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetIntermediateImageRequest>(
+          GetIntermediateImageRequest.$_createMessage);
+  static GetIntermediateImageRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get photoId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set photoId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPhotoId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPhotoId() => $_clearField(1);
+}
+
 class GetFullImageRequest extends $pb.GeneratedMessage {
   factory GetFullImageRequest({
     $core.String? photoId,
@@ -3882,6 +3945,10 @@ class PhotoServiceApi {
           $pb.ClientContext? ctx, GetThumbnailRequest request) =>
       _client.invoke<Chunk>(
           ctx, 'PhotoService', 'StreamThumbnail', request, Chunk());
+  $async.Future<Chunk> streamIntermediateImage(
+          $pb.ClientContext? ctx, GetIntermediateImageRequest request) =>
+      _client.invoke<Chunk>(
+          ctx, 'PhotoService', 'StreamIntermediateImage', request, Chunk());
   $async.Future<Chunk> streamFullImage(
           $pb.ClientContext? ctx, GetFullImageRequest request) =>
       _client.invoke<Chunk>(

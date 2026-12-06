@@ -62,7 +62,7 @@ class _SecuritySheet extends ConsumerWidget {
               const SizedBox(height: 16),
             ],
             const Text(
-              'Seguridad',
+              'Security',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
@@ -74,7 +74,7 @@ class _SecuritySheet extends ConsumerWidget {
               children: [
                 const Expanded(
                   child: Text(
-                    'Pedir biometría cada vez',
+                    'Require biometrics every time',
                     style: TextStyle(fontSize: 14, color: AppColors.ink),
                   ),
                 ),
@@ -90,8 +90,8 @@ class _SecuritySheet extends ConsumerWidget {
             ),
             Text(
               s.biometric
-                  ? 'La app se bloquea al salir y se abre con tu huella o rostro.'
-                  : 'La app se abre sin pedir nada y no se bloquea al salir.',
+                  ? 'The app locks when you leave and opens with your fingerprint or face.'
+                  : 'The app opens without asking and does not lock when you leave.',
               style: const TextStyle(fontSize: 12, color: AppColors.stem),
             ),
             if (profile != null) ...[
@@ -105,7 +105,7 @@ class _SecuritySheet extends ConsumerWidget {
             const SizedBox(height: 18),
             PillButton(
               key: const ValueKey('sheet-switch-profile'),
-              label: 'Cambiar de perfil',
+              label: 'Switch profile',
               icon: AppIcons.user,
               onPressed: () {
                 Navigator.of(context).pop();
@@ -116,7 +116,7 @@ class _SecuritySheet extends ConsumerWidget {
               const SizedBox(height: 10),
               PillButton(
                 key: const ValueKey('sheet-remove-profile'),
-                label: 'Eliminar perfil',
+                label: 'Delete profile',
                 ghost: true,
                 onPressed: () => _confirmRemove(context, ref, profile),
               ),
@@ -137,10 +137,10 @@ class _BridgesRow extends ConsumerWidget {
     final s = ref.watch(securityProvider).value ?? const SecurityState();
     final own = profile.bridges.length;
     final summary = own > 0
-        ? '$own ${own == 1 ? 'puente propio' : 'puentes propios'}'
+        ? '$own ${own == 1 ? 'custom bridge' : 'custom bridges'}'
         : s.defaultBridges.isNotEmpty
-        ? 'Usa los ${s.defaultBridges.length} predeterminados'
-        : 'Sin puentes: conecta directo a Tor';
+        ? 'Uses the ${s.defaultBridges.length} defaults'
+        : 'No bridges: connects directly to Tor';
     return Row(
       children: [
         Expanded(
@@ -148,11 +148,11 @@ class _BridgesRow extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Puentes de Tor',
+                'Tor bridges',
                 style: TextStyle(fontSize: 14, color: AppColors.ink),
               ),
               Text(
-                '$summary. Se usan la próxima vez que te conectes.',
+                '$summary. Used the next time you connect.',
                 key: const ValueKey('sheet-bridges-summary'),
                 style: const TextStyle(fontSize: 12, color: AppColors.stem),
               ),
@@ -162,7 +162,7 @@ class _BridgesRow extends ConsumerWidget {
         TextButton(
           key: const ValueKey('sheet-bridges'),
           onPressed: () => showBridgesDialog(context, profile),
-          child: const Text('Configurar'),
+          child: const Text('Configure'),
         ),
       ],
     );
@@ -180,11 +180,11 @@ class _ModelsRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Modelos de IA',
+              'AI models',
               style: TextStyle(fontSize: 14, color: AppColors.ink),
             ),
             Text(
-              'Personas, búsqueda, detección y clasificación.',
+              'People, search, detection and classification.',
               style: TextStyle(fontSize: 12, color: AppColors.stem),
             ),
           ],
@@ -197,7 +197,7 @@ class _ModelsRow extends StatelessWidget {
           Navigator.of(context).pop();
           router.push('/models');
         },
-        child: const Text('Elegir'),
+        child: const Text('Choose'),
       ),
     ],
   );
@@ -207,19 +207,19 @@ class _BackupSection extends ConsumerWidget {
   const _BackupSection();
 
   static String _describe(BackupState b) => switch (b.status) {
-    BackupStatus.off => 'Sube las fotos de este teléfono, las que ya tienes y las nuevas, solo con Wi‑Fi.',
-    BackupStatus.needsPermission => 'Falta el permiso para ver tus fotos. Actívalo en los ajustes del teléfono.',
-    BackupStatus.waitingForWifi => 'Esperando una red Wi‑Fi.',
-    BackupStatus.waitingForServer => 'Esperando a que el servidor esté listo.',
+    BackupStatus.off => 'Uploads this phone’s photos, existing and new, on Wi‑Fi only.',
+    BackupStatus.needsPermission => 'Permission to access your photos is missing. Enable it in the phone settings.',
+    BackupStatus.waitingForWifi => 'Waiting for a Wi‑Fi network.',
+    BackupStatus.waitingForServer => 'Waiting for the server to be ready.',
     BackupStatus.uploading =>
-      'Subiendo… ${b.sent} enviadas de ${b.pending} por revisar.',
+      'Uploading… ${b.sent} sent of ${b.pending} to check.',
     BackupStatus.upToDate =>
       b.sent > 0
-          ? 'Al día. Se enviaron ${b.sent} fotos.'
-          : 'Al día. No hay fotos nuevas.',
+          ? 'Up to date. ${b.sent} photos sent.'
+          : 'Up to date. No new photos.',
     BackupStatus.failed =>
-      'No se pudo subir${b.error == null ? '' : ': ${b.error}'}. '
-          'Se reintenta en un minuto.',
+      'Upload failed${b.error == null ? '' : ': ${b.error}'}. '
+          'Retrying in a minute.',
   };
 
   @override
@@ -232,7 +232,7 @@ class _BackupSection extends ConsumerWidget {
           children: [
             const Expanded(
               child: Text(
-                'Subir fotos de este teléfono',
+                'Upload photos from this phone',
                 style: TextStyle(fontSize: 14, color: AppColors.ink),
               ),
             ),
@@ -251,7 +251,7 @@ class _BackupSection extends ConsumerWidget {
           style: const TextStyle(fontSize: 12, color: AppColors.stem),
         ),
         const Text(
-          'Solo sube mientras la app está abierta y desbloqueada.',
+          'Only uploads while the app is open and unlocked.',
           style: TextStyle(fontSize: 12, color: AppColors.stem),
         ),
       ],
@@ -276,20 +276,20 @@ Future<void> _confirmRemove(
   final ok = await showDialog<bool>(
     context: context,
     builder: (_) => AlertDialog(
-      title: Text('¿Eliminar "${profile.name}"?'),
+      title: Text('Delete "${profile.name}"?'),
       content: const Text(
-        'Se borran de este teléfono su acceso y su caché. Para volver tendrás '
-        'que escanear el QR y escribir la contraseña otra vez.',
+        'Its login and cache are removed from this phone. To come back you will '
+        'have to scan the QR code and enter the password again.',
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancelar'),
+          child: const Text('Cancel'),
         ),
         TextButton(
           key: const ValueKey('confirm-remove-profile'),
           onPressed: () => Navigator.of(context).pop(true),
-          child: const Text('Eliminar'),
+          child: const Text('Delete'),
         ),
       ],
     ),

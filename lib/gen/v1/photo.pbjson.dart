@@ -157,6 +157,20 @@ final $typed_data.Uint8List getThumbnailRequestDescriptor = $convert.base64Decod
     'ChNHZXRUaHVtYm5haWxSZXF1ZXN0EhkKCHBob3RvX2lkGAEgASgJUgdwaG90b0lkEhkKCG1heF'
     '9zaXplGAIgASgFUgdtYXhTaXpl');
 
+@$core.Deprecated('Use getIntermediateImageRequestDescriptor instead')
+const GetIntermediateImageRequest$json = {
+  '1': 'GetIntermediateImageRequest',
+  '2': [
+    {'1': 'photo_id', '3': 1, '4': 1, '5': 9, '10': 'photoId'},
+  ],
+};
+
+/// Descriptor for `GetIntermediateImageRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getIntermediateImageRequestDescriptor =
+    $convert.base64Decode(
+        'ChtHZXRJbnRlcm1lZGlhdGVJbWFnZVJlcXVlc3QSGQoIcGhvdG9faWQYASABKAlSB3Bob3RvSW'
+        'Q=');
+
 @$core.Deprecated('Use getFullImageRequestDescriptor instead')
 const GetFullImageRequest$json = {
   '1': 'GetFullImageRequest',
@@ -971,6 +985,12 @@ const $core.Map<$core.String, $core.dynamic> PhotoServiceBase$json = {
       '6': true
     },
     {
+      '1': 'StreamIntermediateImage',
+      '2': '.umbela.v1.GetIntermediateImageRequest',
+      '3': '.umbela.v1.Chunk',
+      '6': true
+    },
+    {
       '1': 'StreamFullImage',
       '2': '.umbela.v1.GetFullImageRequest',
       '3': '.umbela.v1.Chunk',
@@ -1075,6 +1095,7 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.umbela.v1.TimelineBucket': TimelineBucket$json,
   '.umbela.v1.GetThumbnailRequest': GetThumbnailRequest$json,
   '.umbela.v1.Chunk': Chunk$json,
+  '.umbela.v1.GetIntermediateImageRequest': GetIntermediateImageRequest$json,
   '.umbela.v1.GetFullImageRequest': GetFullImageRequest$json,
   '.umbela.v1.GetPhotoDetailsRequest': GetPhotoDetailsRequest$json,
   '.umbela.v1.GetPhotoDetailsResponse': GetPhotoDetailsResponse$json,
@@ -1128,31 +1149,32 @@ final $typed_data.Uint8List photoServiceDescriptor = $convert.base64Decode(
     'F1ZXN0Gh4udW1iZWxhLnYxLkdldFRpbWVsaW5lUmVzcG9uc2USYQoSR2V0VGltZWxpbmVCdWNr'
     'ZXRzEiQudW1iZWxhLnYxLkdldFRpbWVsaW5lQnVja2V0c1JlcXVlc3QaJS51bWJlbGEudjEuR2'
     'V0VGltZWxpbmVCdWNrZXRzUmVzcG9uc2USRQoPU3RyZWFtVGh1bWJuYWlsEh4udW1iZWxhLnYx'
-    'LkdldFRodW1ibmFpbFJlcXVlc3QaEC51bWJlbGEudjEuQ2h1bmswARJFCg9TdHJlYW1GdWxsSW'
-    '1hZ2USHi51bWJlbGEudjEuR2V0RnVsbEltYWdlUmVxdWVzdBoQLnVtYmVsYS52MS5DaHVuazAB'
-    'ElgKD0dldFBob3RvRGV0YWlscxIhLnVtYmVsYS52MS5HZXRQaG90b0RldGFpbHNSZXF1ZXN0Gi'
-    'IudW1iZWxhLnYxLkdldFBob3RvRGV0YWlsc1Jlc3BvbnNlElUKDlRvZ2dsZUZhdm9yaXRlEiAu'
-    'dW1iZWxhLnYxLlRvZ2dsZUZhdm9yaXRlUmVxdWVzdBohLnVtYmVsYS52MS5Ub2dnbGVGYXZvcm'
-    'l0ZVJlc3BvbnNlEkwKC0RlbGV0ZVBob3RvEh0udW1iZWxhLnYxLkRlbGV0ZVBob3RvUmVxdWVz'
-    'dBoeLnVtYmVsYS52MS5EZWxldGVQaG90b1Jlc3BvbnNlElgKD0FkZFBob3RvVG9BbGJ1bRIhLn'
-    'VtYmVsYS52MS5BZGRQaG90b1RvQWxidW1SZXF1ZXN0GiIudW1iZWxhLnYxLkFkZFBob3RvVG9B'
-    'bGJ1bVJlc3BvbnNlEkkKCkxpc3RQZW9wbGUSHC51bWJlbGEudjEuTGlzdFBlb3BsZVJlcXVlc3'
-    'QaHS51bWJlbGEudjEuTGlzdFBlb3BsZVJlc3BvbnNlEkwKC0xhYmVsUGVyc29uEh0udW1iZWxh'
-    'LnYxLkxhYmVsUGVyc29uUmVxdWVzdBoeLnVtYmVsYS52MS5MYWJlbFBlcnNvblJlc3BvbnNlEl'
-    'sKEEdldFBlcnNvbkRldGFpbHMSIi51bWJlbGEudjEuR2V0UGVyc29uRGV0YWlsc1JlcXVlc3Qa'
-    'Iy51bWJlbGEudjEuR2V0UGVyc29uRGV0YWlsc1Jlc3BvbnNlElUKDlNldFBlcnNvbkNvdmVyEi'
-    'AudW1iZWxhLnYxLlNldFBlcnNvbkNvdmVyUmVxdWVzdBohLnVtYmVsYS52MS5TZXRQZXJzb25D'
-    'b3ZlclJlc3BvbnNlEkkKCkxpc3RBbGJ1bXMSHC51bWJlbGEudjEuTGlzdEFsYnVtc1JlcXVlc3'
-    'QaHS51bWJlbGEudjEuTGlzdEFsYnVtc1Jlc3BvbnNlEkwKC0NyZWF0ZUFsYnVtEh0udW1iZWxh'
-    'LnYxLkNyZWF0ZUFsYnVtUmVxdWVzdBoeLnVtYmVsYS52MS5DcmVhdGVBbGJ1bVJlc3BvbnNlEl'
-    'IKDVNldEFsYnVtQ292ZXISHy51bWJlbGEudjEuU2V0QWxidW1Db3ZlclJlcXVlc3QaIC51bWJl'
-    'bGEudjEuU2V0QWxidW1Db3ZlclJlc3BvbnNlEkkKCkxpc3RQbGFjZXMSHC51bWJlbGEudjEuTG'
-    'lzdFBsYWNlc1JlcXVlc3QaHS51bWJlbGEudjEuTGlzdFBsYWNlc1Jlc3BvbnNlEk8KDFNlYXJj'
-    'aFBob3RvcxIeLnVtYmVsYS52MS5TZWFyY2hQaG90b3NSZXF1ZXN0Gh8udW1iZWxhLnYxLlNlYX'
-    'JjaFBob3Rvc1Jlc3BvbnNlEk8KDExpc3RBSU1vZGVscxIeLnVtYmVsYS52MS5MaXN0QUlNb2Rl'
-    'bHNSZXF1ZXN0Gh8udW1iZWxhLnYxLkxpc3RBSU1vZGVsc1Jlc3BvbnNlEkkKClNldEFJTW9kZW'
-    'wSHC51bWJlbGEudjEuU2V0QUlNb2RlbFJlcXVlc3QaHS51bWJlbGEudjEuU2V0QUlNb2RlbFJl'
-    'c3BvbnNlElgKD0ZpbHRlck5ld1Bob3RvcxIhLnVtYmVsYS52MS5GaWx0ZXJOZXdQaG90b3NSZX'
-    'F1ZXN0GiIudW1iZWxhLnYxLkZpbHRlck5ld1Bob3Rvc1Jlc3BvbnNlEkwKC1VwbG9hZFBob3Rv'
-    'Eh0udW1iZWxhLnYxLlVwbG9hZFBob3RvUmVxdWVzdBoeLnVtYmVsYS52MS5VcGxvYWRQaG90b1'
-    'Jlc3BvbnNl');
+    'LkdldFRodW1ibmFpbFJlcXVlc3QaEC51bWJlbGEudjEuQ2h1bmswARJVChdTdHJlYW1JbnRlcm'
+    '1lZGlhdGVJbWFnZRImLnVtYmVsYS52MS5HZXRJbnRlcm1lZGlhdGVJbWFnZVJlcXVlc3QaEC51'
+    'bWJlbGEudjEuQ2h1bmswARJFCg9TdHJlYW1GdWxsSW1hZ2USHi51bWJlbGEudjEuR2V0RnVsbE'
+    'ltYWdlUmVxdWVzdBoQLnVtYmVsYS52MS5DaHVuazABElgKD0dldFBob3RvRGV0YWlscxIhLnVt'
+    'YmVsYS52MS5HZXRQaG90b0RldGFpbHNSZXF1ZXN0GiIudW1iZWxhLnYxLkdldFBob3RvRGV0YW'
+    'lsc1Jlc3BvbnNlElUKDlRvZ2dsZUZhdm9yaXRlEiAudW1iZWxhLnYxLlRvZ2dsZUZhdm9yaXRl'
+    'UmVxdWVzdBohLnVtYmVsYS52MS5Ub2dnbGVGYXZvcml0ZVJlc3BvbnNlEkwKC0RlbGV0ZVBob3'
+    'RvEh0udW1iZWxhLnYxLkRlbGV0ZVBob3RvUmVxdWVzdBoeLnVtYmVsYS52MS5EZWxldGVQaG90'
+    'b1Jlc3BvbnNlElgKD0FkZFBob3RvVG9BbGJ1bRIhLnVtYmVsYS52MS5BZGRQaG90b1RvQWxidW'
+    '1SZXF1ZXN0GiIudW1iZWxhLnYxLkFkZFBob3RvVG9BbGJ1bVJlc3BvbnNlEkkKCkxpc3RQZW9w'
+    'bGUSHC51bWJlbGEudjEuTGlzdFBlb3BsZVJlcXVlc3QaHS51bWJlbGEudjEuTGlzdFBlb3BsZV'
+    'Jlc3BvbnNlEkwKC0xhYmVsUGVyc29uEh0udW1iZWxhLnYxLkxhYmVsUGVyc29uUmVxdWVzdBoe'
+    'LnVtYmVsYS52MS5MYWJlbFBlcnNvblJlc3BvbnNlElsKEEdldFBlcnNvbkRldGFpbHMSIi51bW'
+    'JlbGEudjEuR2V0UGVyc29uRGV0YWlsc1JlcXVlc3QaIy51bWJlbGEudjEuR2V0UGVyc29uRGV0'
+    'YWlsc1Jlc3BvbnNlElUKDlNldFBlcnNvbkNvdmVyEiAudW1iZWxhLnYxLlNldFBlcnNvbkNvdm'
+    'VyUmVxdWVzdBohLnVtYmVsYS52MS5TZXRQZXJzb25Db3ZlclJlc3BvbnNlEkkKCkxpc3RBbGJ1'
+    'bXMSHC51bWJlbGEudjEuTGlzdEFsYnVtc1JlcXVlc3QaHS51bWJlbGEudjEuTGlzdEFsYnVtc1'
+    'Jlc3BvbnNlEkwKC0NyZWF0ZUFsYnVtEh0udW1iZWxhLnYxLkNyZWF0ZUFsYnVtUmVxdWVzdBoe'
+    'LnVtYmVsYS52MS5DcmVhdGVBbGJ1bVJlc3BvbnNlElIKDVNldEFsYnVtQ292ZXISHy51bWJlbG'
+    'EudjEuU2V0QWxidW1Db3ZlclJlcXVlc3QaIC51bWJlbGEudjEuU2V0QWxidW1Db3ZlclJlc3Bv'
+    'bnNlEkkKCkxpc3RQbGFjZXMSHC51bWJlbGEudjEuTGlzdFBsYWNlc1JlcXVlc3QaHS51bWJlbG'
+    'EudjEuTGlzdFBsYWNlc1Jlc3BvbnNlEk8KDFNlYXJjaFBob3RvcxIeLnVtYmVsYS52MS5TZWFy'
+    'Y2hQaG90b3NSZXF1ZXN0Gh8udW1iZWxhLnYxLlNlYXJjaFBob3Rvc1Jlc3BvbnNlEk8KDExpc3'
+    'RBSU1vZGVscxIeLnVtYmVsYS52MS5MaXN0QUlNb2RlbHNSZXF1ZXN0Gh8udW1iZWxhLnYxLkxp'
+    'c3RBSU1vZGVsc1Jlc3BvbnNlEkkKClNldEFJTW9kZWwSHC51bWJlbGEudjEuU2V0QUlNb2RlbF'
+    'JlcXVlc3QaHS51bWJlbGEudjEuU2V0QUlNb2RlbFJlc3BvbnNlElgKD0ZpbHRlck5ld1Bob3Rv'
+    'cxIhLnVtYmVsYS52MS5GaWx0ZXJOZXdQaG90b3NSZXF1ZXN0GiIudW1iZWxhLnYxLkZpbHRlck'
+    '5ld1Bob3Rvc1Jlc3BvbnNlEkwKC1VwbG9hZFBob3RvEh0udW1iZWxhLnYxLlVwbG9hZFBob3Rv'
+    'UmVxdWVzdBoeLnVtYmVsYS52MS5VcGxvYWRQaG90b1Jlc3BvbnNl');

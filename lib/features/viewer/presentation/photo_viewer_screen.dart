@@ -19,17 +19,17 @@ import '../../../core/widgets/person_avatar.dart';
 import 'model_results.dart';
 
 const _months = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', //
-  'septiembre', 'octubre', 'noviembre', 'diciembre',
+  'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', //
+  'September', 'October', 'November', 'December',
 ];
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
 String longDate(DateTime d) =>
-    '${d.day} de ${_months[d.month - 1]}, ${d.year} · ${_two(d.hour)}:${_two(d.minute)}';
+    '${_months[d.month - 1]} ${d.day}, ${d.year} · ${_two(d.hour)}:${_two(d.minute)}';
 
 String shortDate(DateTime d) =>
-    '${d.day} ${_months[d.month - 1].substring(0, 3)} ${d.year}';
+    '${_months[d.month - 1].substring(0, 3)} ${d.day}, ${d.year}';
 
 /// What the router passes to the viewer: the tapped photo and, optionally,
 /// the list it came from so the user can swipe to its neighbours.
@@ -181,7 +181,7 @@ class _PhotoViewerScreenState extends ConsumerState<PhotoViewerScreen> {
                   padding: EdgeInsets.only(top: 24),
                   child: Center(
                     child: Text(
-                      'No se pudieron cargar los detalles',
+                      'Could not load the details',
                       style: TextStyle(fontSize: 13, color: AppColors.stem),
                     ),
                   ),
@@ -197,9 +197,9 @@ class _PhotoViewerScreenState extends ConsumerState<PhotoViewerScreen> {
   }
 }
 
-/// The photo itself, full screen, in three layers that replace each other as
-/// bytes arrive: blurhash (cached from the timeline), then the thumbnail, then
-/// the original.
+/// The photo itself, full screen, in layers that replace each other as bytes
+/// arrive: blurhash (cached from the timeline), then the thumbnail, then the
+/// 1080 px intermediate, then the original.
 class _PhotoArea extends ConsumerStatefulWidget {
   const _PhotoArea(
     this.photoId,
@@ -276,16 +276,28 @@ class _PhotoAreaState extends ConsumerState<_PhotoArea> {
         : null;
     final results = details?.modelResults ?? const <ModelResults>[];
     final thumb = ref.watch(thumbnailProvider(photoId)).value;
-    final fullAsync = _wantFull ? ref.watch(photoBytesProvider(photoId)) : null;
+    final interAsync = _wantFull
+        ? ref.watch(photoInterProvider(photoId))
+        : null;
+    // The original is asked once the intermediate has arrived (or failed).
+    final fullAsync = interAsync != null && !interAsync.isLoading
+        ? ref.watch(photoBytesProvider(photoId))
+        : null;
+    final inter = interAsync?.value;
     final full = fullAsync?.value;
     final hasThumb = thumb != null && thumb.isNotEmpty;
+    final hasInter = inter != null && inter.isNotEmpty;
     final hasFull = full != null && full.isNotEmpty;
+    final sharp = hasFull ? full : (hasInter ? inter : null);
     final blurhash = meta?.blurhash ?? '';
-    // Spinner until the original arrives (not on pages the user has not
-    // stopped on, nor once the download has ended, even if it failed).
+    // Spinner until the intermediate arrives; without one, until the original
+    // does (not on pages the user has not stopped on, nor once the download
+    // has ended, even if it failed).
     final loadingFull =
-        widget.active && (fullAsync == null || fullAsync.isLoading);
-    if (!hasThumb && !hasFull && blurhash.isEmpty) {
+        widget.active &&
+        !hasInter &&
+        (fullAsync == null || fullAsync.isLoading);
+    if (!hasThumb && sharp == null && blurhash.isEmpty) {
       return Stack(
         children: [
           const Center(
@@ -333,10 +345,10 @@ class _PhotoAreaState extends ConsumerState<_PhotoArea> {
                   ),
                 ),
               ),
-              if (hasFull)
+              if (sharp != null)
                 Center(
                   child: Image.memory(
-                    full,
+                    sharp,
                     key: const ValueKey('viewer-image'),
                     fit: BoxFit.contain,
                     gaplessPlayback: true,
@@ -431,7 +443,7 @@ class _TopBarState extends ConsumerState<_TopBar> {
       if (mounted) setState(() => _favorite = now);
     } catch (_) {
       if (mounted) setState(() => _favorite = before);
-      _toast('No se pudo actualizar favoritos');
+      _toast('Could not update favorites');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -450,13 +462,13 @@ class _TopBarState extends ConsumerState<_TopBar> {
             XFile.fromData(
               bytes,
               mimeType: png ? 'image/png' : 'image/jpeg',
-              name: png ? 'foto.png' : 'foto.jpg',
+              name: png ? 'photo.png' : 'photo.jpg',
             ),
           ],
         ),
       );
     } catch (_) {
-      _toast('No se pudo compartir la foto');
+      _toast('Could not share the photo');
     } finally {
       _sharing = false;
     }
@@ -515,9 +527,9 @@ Future<void> addToAlbumFlow(
     await ref.read(photoRepositoryProvider).addToAlbum(photoId, album.id);
     ref.invalidate(albumsProvider);
     ref.invalidate(albumPhotosProvider(album.id));
-    _toastMsg(messenger, 'Añadida a «${album.name}»');
+    _toastMsg(messenger, 'Added to “${album.name}”');
   } catch (_) {
-    _toastMsg(messenger, 'No se pudo agregar al álbum');
+    _toastMsg(messenger, 'Could not add to the album');
   }
 }
 
@@ -535,21 +547,21 @@ Future<void> deletePhotoFlow(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.r28),
       ),
-      title: const Text('¿Eliminar esta foto?'),
+      title: const Text('Delete this photo?'),
       content: const Text(
-        'Se borra del servidor, con su miniatura y sus álbumes. '
-        'No se puede deshacer.',
+        'It is removed from the server, along with its thumbnail and albums. '
+        'This cannot be undone.',
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancelar'),
+          child: const Text('Cancel'),
         ),
         TextButton(
           key: const ValueKey('confirm-delete'),
           onPressed: () => Navigator.pop(ctx, true),
           child: const Text(
-            'Eliminar',
+            'Delete',
             style: TextStyle(color: AppColors.destructive),
           ),
         ),
@@ -560,7 +572,7 @@ Future<void> deletePhotoFlow(
   try {
     await ref.read(photoRepositoryProvider).delete(photoId);
   } catch (_) {
-    _toastMsg(messenger, 'No se pudo eliminar la foto');
+    _toastMsg(messenger, 'Could not delete the photo');
     return;
   }
   // Everything that lists photos must forget this one.
@@ -581,7 +593,7 @@ class _MoreMenu extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return PopupMenuButton<String>(
       key: const ValueKey('viewer-more'),
-      tooltip: 'Más opciones',
+      tooltip: 'More options',
       offset: const Offset(0, 48),
       color: Colors.white,
       shape: RoundedRectangleBorder(
@@ -595,19 +607,19 @@ class _MoreMenu extends ConsumerWidget {
         PopupMenuItem(
           value: 'edit',
           enabled: false, // coming later
-          child: _MenuRow(AppIcons.pencil, 'Editar', AppColors.stem),
+          child: _MenuRow(AppIcons.pencil, 'Edit', AppColors.stem),
         ),
         PopupMenuItem(
           value: 'album',
           child: _MenuRow(
             AppIcons.folderHeart,
-            'Agregar a álbum',
+            'Add to album',
             AppColors.ink,
           ),
         ),
         PopupMenuItem(
           value: 'delete',
-          child: _MenuRow(AppIcons.trash, 'Eliminar', AppColors.destructive),
+          child: _MenuRow(AppIcons.trash, 'Delete', AppColors.destructive),
         ),
       ],
       child: Container(
@@ -643,21 +655,21 @@ class _AlbumSheet extends ConsumerWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.r28),
         ),
-        title: const Text('Nuevo álbum'),
+        title: const Text('New album'),
         content: TextField(
           key: const ValueKey('sheet-new-album-name'),
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'Nombre del álbum'),
+          decoration: const InputDecoration(hintText: 'Album name'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('Crear'),
+            child: const Text('Create'),
           ),
         ],
       ),
@@ -690,7 +702,7 @@ class _AlbumSheet extends ConsumerWidget {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Agregar a álbum',
+                  'Add to album',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
@@ -702,7 +714,7 @@ class _AlbumSheet extends ConsumerWidget {
             ListTile(
               key: const ValueKey('sheet-new-album'),
               leading: const Icon(AppIcons.plus, color: AppColors.deep),
-              title: const Text('Nuevo álbum'),
+              title: const Text('New album'),
               onTap: () => _newAlbum(context, list),
             ),
             Flexible(
@@ -713,7 +725,7 @@ class _AlbumSheet extends ConsumerWidget {
                 ),
                 error: (_, _) => const Padding(
                   padding: EdgeInsets.all(24),
-                  child: Text('No se pudieron cargar los álbumes'),
+                  child: Text('Could not load the albums'),
                 ),
                 data: (items) => ListView(
                   shrinkWrap: true,
@@ -726,7 +738,7 @@ class _AlbumSheet extends ConsumerWidget {
                           color: AppColors.stem,
                         ),
                         title: Text(a.name),
-                        subtitle: Text('${a.photoCount} fotos'),
+                        subtitle: Text('${a.photoCount} photos'),
                         onTap: () =>
                             Navigator.pop(context, _AlbumChoice.existing(a)),
                       ),
@@ -876,7 +888,7 @@ List<Widget> _sheetChildren(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Subida por ${d.uploader}',
+                'Uploaded by ${d.uploader}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -898,7 +910,7 @@ List<Widget> _sheetChildren(
     ),
     if (d.faces.isNotEmpty) ...[
       const SizedBox(height: 18),
-      const SectionTitle('Personas en esta foto'),
+      const SectionTitle('People in this photo'),
       const SizedBox(height: 10),
       SizedBox(
         height: 78,
@@ -953,39 +965,39 @@ List<Widget> _sheetChildren(
     ],
     const SizedBox(height: 14),
     ..._chipRows([
-      _Chip(AppIcons.calendar, shortDate(d.photo.takenAt), 'Fecha'),
+      _Chip(AppIcons.calendar, shortDate(d.photo.takenAt), 'Date'),
       _Chip(
         AppIcons.mapPin,
         d.placeName.isNotEmpty
             ? d.placeName
             : d.hasLocation
             ? '${d.latitude.toStringAsFixed(4)}, ${d.longitude.toStringAsFixed(4)}'
-            : 'Sin ubicación',
-        'Ubicación',
+            : 'No location',
+        'Location',
       ),
       if (d.width > 0 && d.height > 0)
-        _Chip(AppIcons.image, _dimensions(d.width, d.height), 'Dimensiones'),
+        _Chip(AppIcons.image, _dimensions(d.width, d.height), 'Dimensions'),
       if (d.addedAt != null)
-        _Chip(AppIcons.calendar, shortDate(d.addedAt!), 'Subida al servidor'),
+        _Chip(AppIcons.calendar, shortDate(d.addedAt!), 'Uploaded to server'),
       if (d.iso > 0)
-        _Chip(AppIcons.camera, 'ISO ${d.iso} · f/${d.aperture}', 'Cámara'),
+        _Chip(AppIcons.camera, 'ISO ${d.iso} · f/${d.aperture}', 'Camera'),
     ]),
     ...modelResultSections(d.modelResults),
     const SizedBox(height: 16),
     Row(
       children: [
-        const Expanded(child: _Action('Editar información')),
+        const Expanded(child: _Action('Edit info')),
         const SizedBox(width: 8),
         Expanded(
           child: _Action(
-            'Agregar a álbum',
+            'Add to album',
             onTap: () => addToAlbumFlow(context, ref, d.photo.id),
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
           child: _Action(
-            'Eliminar',
+            'Delete',
             destructive: true,
             onTap: () => deletePhotoFlow(context, ref, d.photo.id),
           ),

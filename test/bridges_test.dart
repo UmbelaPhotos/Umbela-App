@@ -10,7 +10,7 @@ const fp = '0123456789abcdef0123456789abcdef01234567';
 void main() {
   test('accepts plain bridges, with or without the Bridge prefix', () {
     final r = parseBridges(
-      '# mis puentes\n'
+      '# my bridges\n'
       'Bridge 203.0.113.7:443 $fp\n'
       '\n'
       '[2001:db8::1]:9001 $fp\n',
@@ -34,13 +34,13 @@ void main() {
     );
     expect(
       parseBridges('mi-servidor.com:443 $fp').error,
-      contains('IP:puerto'),
+      contains('IP:port'),
     );
-    expect(parseBridges('999.1.1.1:443 $fp').error, contains('IP:puerto'));
-    expect(parseBridges('1.2.3.4:0 $fp').error, contains('IP:puerto'));
-    expect(parseBridges('1.2.3.4:443').error, contains('huella'));
-    expect(parseBridges('1.2.3.4:443 abc').error, contains('huella'));
-    expect(parseBridges('ok\n1.2.3.4:443 $fp').error, contains('Línea 1'));
+    expect(parseBridges('999.1.1.1:443 $fp').error, contains('IP:port'));
+    expect(parseBridges('1.2.3.4:0 $fp').error, contains('IP:port'));
+    expect(parseBridges('1.2.3.4:443').error, contains('fingerprint'));
+    expect(parseBridges('1.2.3.4:443 abc').error, contains('fingerprint'));
+    expect(parseBridges('ok\n1.2.3.4:443 $fp').error, contains('Line 1'));
   });
 
   test('a profile keeps its bridges; old profiles have none', () {

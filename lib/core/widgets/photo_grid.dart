@@ -7,8 +7,8 @@ import '../data/models.dart';
 import 'photo_thumb.dart';
 
 const monthNames = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', //
-  'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+  'January', 'February', 'March', 'April', 'May', 'June', 'July', //
+  'August', 'September', 'October', 'November', 'December',
 ];
 
 /// Space between cells, and the layout math shared with the timeline list,
@@ -24,7 +24,7 @@ class PhotoGroup {
   final List<Photo> photos;
 }
 
-/// Buckets photos into Hoy / Ayer / Este mes / "Mes año", newest first.
+/// Buckets photos into Today / Yesterday / This month / "Month year", newest first.
 List<PhotoGroup> groupPhotos(List<Photo> photos, {DateTime? now}) {
   now ??= DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
@@ -35,11 +35,11 @@ List<PhotoGroup> groupPhotos(List<Photo> photos, {DateTime? now}) {
     final diff = today.difference(day).inDays;
     final String label;
     if (diff == 0) {
-      label = 'Hoy';
+      label = 'Today';
     } else if (diff == 1) {
-      label = 'Ayer';
+      label = 'Yesterday';
     } else if (day.year == today.year && day.month == today.month) {
-      label = 'Este mes';
+      label = 'This month';
     } else {
       label = '${monthNames[day.month - 1]} ${day.year}';
     }

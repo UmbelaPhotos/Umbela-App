@@ -45,7 +45,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
       overrides.remove(key);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo cambiar la foto principal')),
+          const SnackBar(content: Text('Could not change the cover photo')),
         );
       }
       return;
@@ -70,7 +70,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.r28),
         ),
-        title: const Text('Nombre de la persona'),
+        title: const Text('Person’s name'),
         content: TextField(
           key: const ValueKey('person-name'),
           controller: controller,
@@ -78,17 +78,17 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
           maxLength: 100,
           textCapitalization: TextCapitalization.words,
           decoration: const InputDecoration(
-            hintText: 'Nombre (vacío para quitarlo)',
+            hintText: 'Name (leave empty to remove it)',
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('Guardar'),
+            child: const Text('Save'),
           ),
         ],
       ),
@@ -99,7 +99,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo guardar el nombre')),
+          const SnackBar(content: Text('Could not save the name')),
         );
       }
       return;
@@ -148,7 +148,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
               const SliverPadding(
                 padding: EdgeInsets.fromLTRB(16, 18, 16, 0),
                 sliver: SliverToBoxAdapter(
-                  child: SectionTitle('Fototeca', icon: AppIcons.image),
+                  child: SectionTitle('Photo library', icon: AppIcons.image),
                 ),
               ),
               ...timelineSlivers(
@@ -245,7 +245,7 @@ class _Header extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${d.person.photoCount} fotos · ${d.albums.length} álbumes',
+                  '${d.person.photoCount} photos · ${d.albums.length} albums',
                   style: const TextStyle(fontSize: 12.5, color: AppColors.stem),
                 ),
               ],
@@ -271,7 +271,7 @@ class _Albums extends StatelessWidget {
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 16),
             child: SectionTitle(
-              'Álbumes donde aparece',
+              'Albums they appear in',
               icon: AppIcons.folderHeart,
             ),
           ),
@@ -335,7 +335,7 @@ class _Places extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SectionTitle('Lugares donde ha estado', icon: AppIcons.mapPin),
+          const SectionTitle('Places they have been', icon: AppIcons.mapPin),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -401,7 +401,7 @@ class _PlaceCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${place.photoCount} fotos',
+                        '${place.photoCount} photos',
                         style: const TextStyle(
                           fontSize: 9.5,
                           color: AppColors.stem,

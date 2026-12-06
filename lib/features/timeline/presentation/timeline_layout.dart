@@ -41,7 +41,7 @@ class TimelineEntry {
 
 String monthTitle(TimelineBucket b, DateTime now) =>
     b.year == now.year && b.month == now.month
-    ? 'Este mes'
+    ? 'This month'
     : '${monthNames[b.month - 1]} ${b.year}';
 
 /// Height of a skeleton for [count] photos not loaded yet.

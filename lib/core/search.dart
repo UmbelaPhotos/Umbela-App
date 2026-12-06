@@ -1,8 +1,8 @@
 import 'data/models.dart';
 
 const _months = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', //
-  'septiembre', 'octubre', 'noviembre', 'diciembre',
+  'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', //
+  'september', 'october', 'november', 'december',
 ];
 
 const _accents = {
@@ -26,7 +26,7 @@ bool _matches(String text, List<String> query) {
   return query.every((q) => words.any((w) => w.startsWith(q)));
 }
 
-/// Words a photo can be found by: "14 septiembre sep 2026 hoy".
+/// Words a photo can be found by: "14 september sep 2026 today".
 String photoDateText(DateTime d, {DateTime? now}) {
   now ??= DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
@@ -37,8 +37,8 @@ String photoDateText(DateTime d, {DateTime? now}) {
     month,
     month.substring(0, 3),
     d.year,
-    if (diff == 0) 'hoy',
-    if (diff == 1) 'ayer',
+    if (diff == 0) 'today',
+    if (diff == 1) 'yesterday',
   ].join(' ');
 }
 

@@ -16,7 +16,7 @@ String personLabel(Person p, List<Person> all) {
       .where((x) => x.isAnonymous)
       .toList()
       .indexWhere((x) => x.id == p.id);
-  return 'Persona anónima ${n + 1}';
+  return 'Anonymous person ${n + 1}';
 }
 
 class PeopleTabScreen extends ConsumerWidget {
@@ -64,14 +64,14 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     void open(Person p) => context.push('/person/${p.id}');
     String short(Person p) => p.isAnonymous
-        ? 'Anónimo ${people.where((x) => x.isAnonymous).toList().indexWhere((x) => x.id == p.id) + 1}'
+        ? 'Anonymous ${people.where((x) => x.isAnonymous).toList().indexWhere((x) => x.id == p.id) + 1}'
         : p.name;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
       children: [
         const Text(
-          'Personas e identidades',
+          'People and identities',
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w800,
@@ -94,7 +94,7 @@ class _Body extends StatelessWidget {
                 Icon(AppIcons.shieldCheck, size: 14, color: AppColors.deep),
                 SizedBox(width: 6),
                 Text(
-                  'Procesado en servidor local',
+                  'Processed on your local server',
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
@@ -106,7 +106,7 @@ class _Body extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        const SectionTitle('Rostros identificados'),
+        const SectionTitle('Identified faces'),
         const SizedBox(height: 10),
         SizedBox(
           height: 92,
@@ -131,7 +131,7 @@ class _Body extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        const SectionTitle('Todas las personas'),
+        const SectionTitle('All people'),
         const SizedBox(height: 10),
         GridView.count(
           crossAxisCount: 2,
@@ -161,7 +161,7 @@ class _Body extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${p.photoCount} fotos',
+                      '${p.photoCount} photos',
                       style: const TextStyle(
                         fontSize: 11.5,
                         color: AppColors.stem,

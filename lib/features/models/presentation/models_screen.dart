@@ -43,7 +43,7 @@ class _ModelsScreenState extends ConsumerState<ModelsScreen> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text('No se pudo cambiar el modelo')),
+          const SnackBar(content: Text('Could not change the model')),
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -66,7 +66,7 @@ class _ModelsScreenState extends ConsumerState<ModelsScreen> {
                 children: [
                   RoundBackButton(),
                   SizedBox(width: 12),
-                  Text('Modelos de IA', style: AppTypography.title),
+                  Text('AI models', style: AppTypography.title),
                 ],
               ),
             ),
@@ -105,44 +105,44 @@ class _ModelsScreenState extends ConsumerState<ModelsScreen> {
     Widget inUse(AiModelType type, String title) => _InUse(
       key: ValueKey('in-use-${type.wire}'),
       title: title,
-      name: of(type).where((m) => m.active).firstOrNull?.name ?? 'Incluido',
+      name: of(type).where((m) => m.active).firstOrNull?.name ?? 'Built-in',
     );
     Widget switches(AiModelType type) => _Switches(
       models: of(type),
       onChanged: _busy ? null : (m, on) => _set(type, m.id, active: on),
     );
     return [
-      const SectionTitle('Personas'),
+      const SectionTitle('People'),
       const SizedBox(height: 4),
       const Text(
-        'Se cambian en el servidor con umbela-cli add-ai-model. Al hacerlo se '
-        'borran las personas y sus nombres.',
+        'Changed on the server with umbela-cli add-ai-model. Doing so '
+        'deletes the people and their names.',
         style: AppTypography.caption,
       ),
       const SizedBox(height: 10),
-      inUse(AiModelType.faceDetection, 'Detección de caras'),
+      inUse(AiModelType.faceDetection, 'Face detection'),
       const SizedBox(height: 10),
-      inUse(AiModelType.faceEmbedding, 'Reconocimiento de caras'),
+      inUse(AiModelType.faceEmbedding, 'Face recognition'),
       const SizedBox(height: 22),
-      const SectionTitle('Búsqueda'),
+      const SectionTitle('Search'),
       const SizedBox(height: 10),
       _Select(
         type: AiModelType.search,
-        title: 'Modelo de búsqueda',
+        title: 'Search model',
         models: of(AiModelType.search),
         onSelect: _busy ? null : (id) => _set(AiModelType.search, id),
       ),
       const SizedBox(height: 22),
-      const SectionTitle('Detección'),
+      const SectionTitle('Detection'),
       const SizedBox(height: 10),
       switches(AiModelType.detection),
       const SizedBox(height: 22),
-      const SectionTitle('Clasificación'),
+      const SectionTitle('Classification'),
       const SizedBox(height: 10),
       switches(AiModelType.classification),
       const SizedBox(height: 22),
       const Text(
-        'Los modelos se agregan en el servidor con umbela-cli add-ai-model.',
+        'Models are added on the server with umbela-cli add-ai-model.',
         textAlign: TextAlign.center,
         style: AppTypography.caption,
       ),
@@ -222,7 +222,7 @@ class _Select extends StatelessWidget {
                         if (id != null && id != selected) onSelect!(id);
                       },
                 items: [
-                  const DropdownMenuItem(value: '', child: Text('Incluido')),
+                  const DropdownMenuItem(value: '', child: Text('Built-in')),
                   for (final m in models)
                     DropdownMenuItem(
                       value: m.id,
@@ -257,7 +257,7 @@ class _Switches extends StatelessWidget {
         if (models.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text('No hay modelos', style: AppTypography.caption),
+            child: Text('No models', style: AppTypography.caption),
           ),
         for (final m in models)
           Row(

@@ -22,21 +22,21 @@ class AlbumsTabScreen extends ConsumerWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.r28),
         ),
-        title: const Text('Nuevo álbum'),
+        title: const Text('New album'),
         content: TextField(
           key: const ValueKey('new-album-name'),
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'Nombre del álbum'),
+          decoration: const InputDecoration(hintText: 'Album name'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-            child: const Text('Crear'),
+            child: const Text('Create'),
           ),
         ],
       ),
@@ -74,7 +74,7 @@ class AlbumsTabScreen extends ConsumerWidget {
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
                     children: [
                       const Text(
-                        'Álbumes',
+                        'Albums',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
@@ -83,7 +83,7 @@ class AlbumsTabScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 12),
                       PillButton(
-                        label: 'Crear álbum',
+                        label: 'Create album',
                         icon: AppIcons.plus,
                         onPressed: () => _create(context, ref),
                       ),
@@ -168,7 +168,7 @@ class _AlbumCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${album.photoCount} fotos',
+                    '${album.photoCount} photos',
                     style: const TextStyle(
                       fontSize: 11.5,
                       color: AppColors.stem,

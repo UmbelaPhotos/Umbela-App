@@ -67,7 +67,7 @@ class _QrScanScreenState extends ConsumerState<QrScanScreen> {
               ),
               child: Text(
                 _error ??
-                    'Apunta al QR que muestra "umbela pair" en tu servidor',
+                    'Point at the QR code shown by "umbela pair" on your server',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,

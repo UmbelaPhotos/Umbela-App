@@ -46,7 +46,7 @@ class ForegroundServiceKeepAlive implements KeepAlive {
       androidNotificationOptions: AndroidNotificationOptions(
         channelId: 'umbela_service',
         channelName: 'Umbela',
-        channelDescription: 'Muestra que tu servicio está en uso.',
+        channelDescription: 'Shows that your service is in use.',
         channelImportance: NotificationChannelImportance.LOW,
         priority: NotificationPriority.LOW,
         onlyAlertOnce: true,
@@ -93,8 +93,8 @@ final keepAliveProvider = Provider<KeepAlive>(
   (_) => useMock ? NoopKeepAlive() : ForegroundServiceKeepAlive(),
 );
 
-const unlockedNotice = 'Tu servicio está desbloqueado';
-const uploadingNotice = 'Subiendo fotos…';
+const unlockedNotice = 'Your service is unlocked';
+const uploadingNotice = 'Uploading photos…';
 
 /// Shows the notification while the vault is unlocked, and "uploading" while
 /// photos go up. Locking removes it, and with it the reason to stay alive.

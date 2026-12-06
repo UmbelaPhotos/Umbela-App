@@ -84,6 +84,60 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } else {
       await context.push('/scan');
     }
+    _afterPairing();
+  }
+
+  /// Same as the QR, but the user pastes the `umbela://pair` URI.
+  Future<void> _pairFromUri() async {
+    ref.invalidate(loginControllerProvider);
+    final controller = TextEditingController();
+    String? error;
+    final pairing = await showDialog<PairingData>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.r28),
+          ),
+          title: const Text('Paste the URI'),
+          content: TextField(
+            key: const ValueKey('pair-uri'),
+            controller: controller,
+            autofocus: true,
+            maxLines: 3,
+            minLines: 1,
+            decoration: InputDecoration(
+              hintText: 'umbela://pair?...',
+              errorText: error,
+              errorMaxLines: 3,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                try {
+                  Navigator.pop(ctx, PairingData.parse(controller.text));
+                } on PairingFormatException catch (e) {
+                  setDialog(() => error = e.message);
+                }
+              },
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (pairing == null) return;
+    ref.read(pendingPairingProvider.notifier).set(pairing);
+    _afterPairing();
+  }
+
+  void _afterPairing() {
     if (!mounted || ref.read(pendingPairingProvider) == null) return;
     _user.clear();
     _pass.clear();
@@ -133,6 +187,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               onUnlockStored: () =>
                   ref.read(loginControllerProvider.notifier).unlockStored(),
               onQr: _pairFromQr,
+              onUri: _pairFromUri,
             ),
           ],
         ),
@@ -251,7 +306,7 @@ class _BrandState extends State<_Brand> with SingleTickerProviderStateMixin {
               ),
               const SizedBox(height: 22),
               const Text(
-                'Bienvenido a Umbela',
+                'Welcome to Umbela',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 24,
@@ -260,7 +315,7 @@ class _BrandState extends State<_Brand> with SingleTickerProviderStateMixin {
               ),
               const SizedBox(height: 4),
               const Text(
-                'Tu fototeca soberana y privada',
+                'Your sovereign, private photo library',
                 style: TextStyle(color: AppColors.lavender, fontSize: 13),
               ),
             ],
@@ -296,6 +351,7 @@ class _Sheet extends StatelessWidget {
     required this.onSubmit,
     required this.onUnlockStored,
     required this.onQr,
+    required this.onUri,
   });
 
   final TextEditingController user;
@@ -321,6 +377,7 @@ class _Sheet extends StatelessWidget {
   final VoidCallback onSubmit;
   final VoidCallback onUnlockStored;
   final VoidCallback onQr;
+  final VoidCallback onUri;
 
   _Step get _step => pairing == null
       ? _Step.scan
@@ -358,9 +415,9 @@ class _Sheet extends StatelessWidget {
         children: [
           Text(
             switch (step) {
-              _Step.scan => 'Vincula tu servidor',
-              _Step.password => isNew ? 'Crea tu acceso' : 'Inicia sesión',
-              _Step.stored => 'Desbloquear',
+              _Step.scan => 'Link your server',
+              _Step.password => isNew ? 'Create your login' : 'Sign in',
+              _Step.stored => 'Unlock',
             },
             style: const TextStyle(
               fontSize: 20,
@@ -372,13 +429,13 @@ class _Sheet extends StatelessWidget {
           Text(
             switch (step) {
               _Step.scan =>
-                'Escanea el QR que muestra "umbela pair" en tu servidor',
+                'Scan the QR code shown by "umbela pair" on your server',
               _Step.password =>
-                'Servidor: ${_short(pairing!.onion)}. Escribe tu usuario y contraseña una sola vez.',
+                'Server: ${_short(pairing!.onion)}. Enter your username and password just once.',
               _Step.stored =>
                 biometric
-                    ? 'Confirma con tu huella o rostro para entrar'
-                    : 'Servidor: ${_short(pairing!.onion)}',
+                    ? 'Confirm with your fingerprint or face to sign in'
+                    : 'Server: ${_short(pairing!.onion)}',
             },
             key: const ValueKey('server-line'),
             style: const TextStyle(fontSize: 12.5, color: AppColors.stem),
@@ -398,7 +455,7 @@ class _Sheet extends StatelessWidget {
               autofillHints: const [AutofillHints.username],
               style: const TextStyle(fontSize: 14.5, color: AppColors.ink),
               decoration: const InputDecoration(
-                hintText: 'Usuario',
+                hintText: 'Username',
                 prefixIcon: Icon(
                   AppIcons.user,
                   size: 20,
@@ -416,7 +473,7 @@ class _Sheet extends StatelessWidget {
               onSubmitted: (_) => hasPassword ? onSubmit() : null,
               style: const TextStyle(fontSize: 14.5, color: AppColors.ink),
               decoration: const InputDecoration(
-                hintText: 'Contraseña',
+                hintText: 'Password',
                 prefixIcon: Icon(
                   AppIcons.lock,
                   size: 20,
@@ -429,7 +486,7 @@ class _Sheet extends StatelessWidget {
               children: [
                 const Expanded(
                   child: Text(
-                    'Pedir biometría cada vez',
+                    'Require biometrics every time',
                     style: TextStyle(fontSize: 13, color: AppColors.ink),
                   ),
                 ),
@@ -457,27 +514,35 @@ class _Sheet extends StatelessWidget {
             ),
           switch (step) {
             _Step.scan => PillButton(
-              label: 'Escanear QR',
+              label: 'Scan QR',
               icon: AppIcons.qrCode,
               onPressed: loading ? null : onQr,
             ),
             _Step.password => PillButton(
-              label: loading ? 'Conectando por Tor...' : 'Iniciar sesión',
+              label: loading ? 'Connecting through Tor...' : 'Sign in',
               onPressed: loading || !hasPassword ? null : onSubmit,
             ),
             _Step.stored => PillButton(
               label: loading
-                  ? 'Conectando por Tor...'
+                  ? 'Connecting through Tor...'
                   : biometric
-                  ? 'Desbloquear con biometría'
-                  : 'Entrar',
+                  ? 'Unlock with biometrics'
+                  : 'Enter',
               onPressed: loading ? null : onUnlockStored,
             ),
           },
+          if (step == _Step.scan) ...[
+            const SizedBox(height: 10),
+            PillButton(
+              label: 'Or paste the URI',
+              ghost: true,
+              onPressed: loading ? null : onUri,
+            ),
+          ],
           if (step == _Step.password && !loading) ...[
             const SizedBox(height: 10),
             PillButton(
-              label: 'Escanear otro QR',
+              label: 'Scan another QR',
               icon: AppIcons.qrCode,
               ghost: true,
               onPressed: onQr,
@@ -603,7 +668,7 @@ class _ProfileRow extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Tooltip(
-            message: 'Nueva sesión',
+            message: 'New session',
             child: GestureDetector(
               key: const ValueKey('profile-add'),
               behavior: HitTestBehavior.opaque,

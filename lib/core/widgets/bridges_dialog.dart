@@ -49,7 +49,7 @@ class _BridgesDialogState extends ConsumerState<_BridgesDialog> {
     final s = ref.watch(securityProvider).value ?? const SecurityState();
     // Lists saved elsewhere that can be copied here.
     final sources = <(String, List<String>)>[
-      if (s.defaultBridges.isNotEmpty) ('Predeterminados', s.defaultBridges),
+      if (s.defaultBridges.isNotEmpty) ('Defaults', s.defaultBridges),
       for (final p in s.profiles)
         if (p.id != widget.profile.id && p.bridges.isNotEmpty)
           (p.name, p.bridges),
@@ -61,7 +61,7 @@ class _BridgesDialogState extends ConsumerState<_BridgesDialog> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.r28),
       ),
-      title: Text('Puentes de ${widget.profile.name}'),
+      title: Text('Bridges for ${widget.profile.name}'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -69,11 +69,11 @@ class _BridgesDialogState extends ConsumerState<_BridgesDialog> {
           children: [
             Text(
               usesDefault
-                  ? 'Este perfil usa los puentes predeterminados. Escribe '
-                        'otros aquí para que use los suyos.'
-                  : 'Si tu red bloquea Tor, pega aquí uno por línea:\n'
-                        'IP:puerto HUELLA\n'
-                        'Vacío: conecta directo (o con los predeterminados).',
+                  ? 'This profile uses the default bridges. Enter '
+                        'others here to give it its own.'
+                  : 'If your network blocks Tor, paste them here, one per line:\n'
+                        'IP:port FINGERPRINT\n'
+                        'Empty: connects directly (or with the defaults).',
               style: const TextStyle(fontSize: 12.5, color: AppColors.stem),
             ),
             const SizedBox(height: 10),
@@ -93,7 +93,7 @@ class _BridgesDialogState extends ConsumerState<_BridgesDialog> {
             if (sources.isNotEmpty)
               PopupMenuButton<List<String>>(
                 key: const ValueKey('bridges-import'),
-                tooltip: 'Importar puentes guardados',
+                tooltip: 'Import saved bridges',
                 onSelected: (lines) =>
                     setState(() => _text.text = lines.join('\n')),
                 itemBuilder: (_) => [
@@ -106,7 +106,7 @@ class _BridgesDialogState extends ConsumerState<_BridgesDialog> {
                 child: const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Text(
-                    'Importar de otro perfil',
+                    'Import from another profile',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -123,12 +123,12 @@ class _BridgesDialogState extends ConsumerState<_BridgesDialog> {
               value: _makeDefault,
               onChanged: (v) => setState(() => _makeDefault = v ?? false),
               title: const Text(
-                'Usar como predeterminados',
+                'Use as defaults',
                 style: TextStyle(fontSize: 13),
               ),
               subtitle: const Text(
-                'Para los perfiles sin puentes propios y para vincular '
-                'servidores nuevos.',
+                'For profiles without their own bridges and for linking '
+                'new servers.',
                 style: TextStyle(fontSize: 11.5),
               ),
             ),
@@ -147,12 +147,12 @@ class _BridgesDialogState extends ConsumerState<_BridgesDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancelar'),
+          child: const Text('Cancel'),
         ),
         TextButton(
           key: const ValueKey('bridges-save'),
           onPressed: _save,
-          child: const Text('Guardar'),
+          child: const Text('Save'),
         ),
       ],
     );

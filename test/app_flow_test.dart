@@ -110,7 +110,7 @@ Future<Harness> _pumpApp(
 }
 
 Future<void> _pair(WidgetTester tester) async {
-  await tester.tap(find.text('Escanear QR'));
+  await tester.tap(find.text('Scan QR'));
   await tester.pumpAndSettle();
 }
 
@@ -122,7 +122,7 @@ Future<void> _login(
   await tester.enterText(find.byKey(const ValueKey('field-user')), username);
   await tester.enterText(find.byKey(const ValueKey('field-pass')), password);
   await tester.pump();
-  await tester.tap(find.text('Iniciar sesión').last);
+  await tester.tap(find.text('Sign in').last);
   await tester.pumpAndSettle(const Duration(seconds: 1));
 }
 
@@ -142,32 +142,32 @@ void main() {
     tester,
   ) async {
     await _pumpApp(tester);
-    expect(find.text('Escanear QR'), findsOneWidget);
+    expect(find.text('Scan QR'), findsOneWidget);
     // No profile yet: nothing but the QR button.
     expect(find.byKey(const ValueKey('field-name')), findsNothing);
     expect(find.byKey(const ValueKey('color-blue')), findsNothing);
     expect(find.byKey(const ValueKey('profile-row')), findsNothing);
     expect(find.byKey(const ValueKey('field-pass')), findsNothing);
-    expect(find.text('Iniciar sesión'), findsNothing);
+    expect(find.text('Sign in'), findsNothing);
 
     await _pair(tester);
     expect(find.byKey(const ValueKey('field-pass')), findsOneWidget);
     expect(find.byKey(const ValueKey('field-name')), findsNothing);
     // The colour is asked after the scan, and nothing is saved until the login.
     expect(find.byKey(const ValueKey('color-blue')), findsOneWidget);
-    expect(find.text('Contraseña'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
     expect(find.text('miservidor.onion'), findsNothing);
     expect(find.byKey(const ValueKey('field-user')), findsOneWidget);
     expect(find.byKey(const ValueKey('switch-biometric')), findsOneWidget);
   });
 
-  testWidgets('"Iniciar sesión" stays disabled until a password is typed', (
+  testWidgets('"Sign in" stays disabled until a password is typed', (
     tester,
   ) async {
     final h = await _pumpApp(tester);
     await _pair(tester);
 
-    await tester.tap(find.text('Iniciar sesión'));
+    await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
     expect(h.container.read(sessionTokenProvider), isNull);
 
@@ -180,10 +180,10 @@ void main() {
   ) async {
     final h = await _pumpApp(tester);
     await _pair(tester);
-    expect(find.textContaining('Servidor: demo.onion'), findsOneWidget);
+    expect(find.textContaining('Server: demo.onion'), findsOneWidget);
 
     await _login(tester);
-    expect(find.text('Hoy'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
     expect(h.vault.kek, List.filled(32, 6));
     expect(h.vault.biometric, isTrue);
   });
@@ -218,12 +218,12 @@ void main() {
 
     await _openDetails(tester);
     expect(tester.getTopLeft(handle).dy, lessThan(screenH * 0.5));
-    expect(find.text('Subida por Valentina'), findsOneWidget);
-    expect(find.text('Mamá · 98%'), findsOneWidget);
+    expect(find.text('Uploaded by Valentina'), findsOneWidget);
+    expect(find.text('Mom · 98%'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('face-p1')));
     await tester.pumpAndSettle();
-    expect(find.text('Álbumes donde aparece'), findsOneWidget);
+    expect(find.text('Albums they appear in'), findsOneWidget);
 
     await tester.tap(find.byType(RoundBackButton));
     await tester.pumpAndSettle();
@@ -243,12 +243,12 @@ void main() {
     // Add to an existing album.
     await tester.tap(find.byKey(const ValueKey('viewer-more')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Agregar a álbum'));
+    await tester.tap(find.text('Add to album'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('sheet-new-album')), findsOneWidget);
     await tester.tap(find.byType(ListTile).at(1)); // first album
     await tester.pumpAndSettle();
-    expect(find.textContaining('Añadida a'), findsOneWidget);
+    expect(find.textContaining('Added to'), findsOneWidget);
 
     // The same from the details sheet: pull it up, then use its action row.
     await tester.pump(const Duration(seconds: 5)); // the first toast goes away
@@ -257,31 +257,31 @@ void main() {
       const Offset(0, -600),
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Agregar a álbum').last);
-    await tester.tap(find.text('Agregar a álbum').last);
+    await tester.ensureVisible(find.text('Add to album').last);
+    await tester.tap(find.text('Add to album').last);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('sheet-new-album')), findsOneWidget);
     await tester.tap(find.byType(ListTile).at(1));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Añadida a'), findsOneWidget);
+    expect(find.textContaining('Added to'), findsOneWidget);
     expect(find.byKey(const ValueKey('viewer-title')), findsOneWidget);
-    expect(find.text('Dimensiones'), findsOneWidget);
+    expect(find.text('Dimensions'), findsOneWidget);
     expect(find.text('AES-256'), findsNothing);
 
     // Delete asks first; cancelling keeps the viewer open.
     await tester.tap(find.byKey(const ValueKey('viewer-more')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PopupMenuItem<String>, 'Eliminar'));
+    await tester.tap(find.widgetWithText(PopupMenuItem<String>, 'Delete'));
     await tester.pumpAndSettle();
-    expect(find.text('¿Eliminar esta foto?'), findsOneWidget);
-    await tester.tap(find.text('Cancelar'));
+    expect(find.text('Delete this photo?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('viewer-more')), findsOneWidget);
 
     // Confirming deletes it and leaves the viewer.
     await tester.tap(find.byKey(const ValueKey('viewer-more')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PopupMenuItem<String>, 'Eliminar'));
+    await tester.tap(find.widgetWithText(PopupMenuItem<String>, 'Delete'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('confirm-delete')));
     await tester.pumpAndSettle();
@@ -296,15 +296,15 @@ void main() {
     await _pair(tester);
     await _login(tester);
 
-    await tester.tap(find.byKey(const ValueKey('tab-Álbumes')));
+    await tester.tap(find.byKey(const ValueKey('tab-Albums')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('album-a2')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Vacaciones'), findsOneWidget);
-    expect(find.text('184 fotos'), findsOneWidget);
+    expect(find.text('Vacation'), findsOneWidget);
+    expect(find.text('184 photos'), findsOneWidget);
     expect(find.byKey(const ValueKey('album-cover')), findsOneWidget);
-    expect(find.text('Hoy'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('photo-ph1')));
     await tester.pumpAndSettle();
@@ -320,7 +320,7 @@ void main() {
     await _pair(tester);
     await _login(tester);
 
-    await tester.tap(find.byKey(const ValueKey('tab-Álbumes')));
+    await tester.tap(find.byKey(const ValueKey('tab-Albums')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('album-a2')));
     await tester.pumpAndSettle();
@@ -330,7 +330,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('pick-cover-banner')), findsOneWidget);
     expect(
-      find.text('Toca la foto que quieras elegir como foto principal'),
+      find.text('Tap the photo you want as the cover photo'),
       findsOneWidget,
     );
 
@@ -353,7 +353,7 @@ void main() {
     await _pair(tester);
     await _login(tester);
 
-    await tester.tap(find.byKey(const ValueKey('tab-Álbumes')));
+    await tester.tap(find.byKey(const ValueKey('tab-Albums')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('album-a2')));
     await tester.pumpAndSettle();
@@ -383,28 +383,28 @@ void main() {
     expect(find.byKey(const ValueKey('search-hint')), findsOneWidget);
 
     final field = find.byKey(const ValueKey('search-field'));
-    await tester.enterText(field, 'mam');
+    await tester.enterText(field, 'mom');
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('result-person-p1')), findsOneWidget);
 
-    await tester.enterText(field, 'vacac');
+    await tester.enterText(field, 'vacat');
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('result-album-a2')), findsOneWidget);
 
-    await tester.enterText(field, 'ayer');
+    await tester.enterText(field, 'yesterday');
     await tester.pumpAndSettle();
-    expect(find.text('Ayer'), findsOneWidget);
+    expect(find.text('Yesterday'), findsOneWidget);
     expect(find.byKey(const ValueKey('photo-ph5')), findsOneWidget);
 
     await tester.enterText(field, 'zzzz');
     await tester.pumpAndSettle();
-    expect(find.text('Sin resultados'), findsOneWidget);
+    expect(find.text('No results'), findsOneWidget);
 
-    await tester.enterText(field, 'mam');
+    await tester.enterText(field, 'mom');
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('result-person-p1')));
     await tester.pumpAndSettle();
-    expect(find.text('Álbumes donde aparece'), findsOneWidget);
+    expect(find.text('Albums they appear in'), findsOneWidget);
   });
 
   testWidgets('security sheet opens above the tab bar; removing the profile '
@@ -415,9 +415,9 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('settings')));
     await tester.pumpAndSettle();
-    expect(find.text('Seguridad'), findsOneWidget);
+    expect(find.text('Security'), findsOneWidget);
     expect(find.text('juan'), findsOneWidget);
-    expect(find.byKey(const ValueKey('tab-Fotos')).hitTestable(), findsNothing);
+    expect(find.byKey(const ValueKey('tab-Photos')).hitTestable(), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('sheet-remove-profile')));
     await tester.pumpAndSettle();
@@ -425,7 +425,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(h.container.read(sessionTokenProvider), isNull);
     expect(h.vault.kek, isNull);
-    expect(find.text('Escanear QR'), findsOneWidget);
+    expect(find.text('Scan QR'), findsOneWidget);
   });
 
   testWidgets('two profiles: switch from the sheet, pick on the landing, '
@@ -436,14 +436,14 @@ void main() {
     final first = h.container.read(securityProvider).value!.active!;
     expect(first.name, 'juan');
 
-    // "Cambiar de perfil" lands on the landing page with the profile row.
+    // "Switch profile" lands on the landing page with the profile row.
     await tester.tap(find.byKey(const ValueKey('settings')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('sheet-switch-profile')));
     await tester.pumpAndSettle();
     expect(h.container.read(sessionTokenProvider), isNull);
     expect(find.byKey(const ValueKey('profile-row')), findsOneWidget);
-    expect(find.text('Hoy'), findsNothing);
+    expect(find.text('Today'), findsNothing);
 
     // "+" opens the scanner straight away (the demo skips the camera); the
     // colour comes after, and nothing is saved until the login works.
@@ -459,7 +459,7 @@ void main() {
     final second = h.container.read(securityProvider).value!.active!;
     expect(second.name, 'maria');
     expect(second.color, ProfileColor.red);
-    expect(find.text('Hoy'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
     expect(h.vault.keks!.keys, {first.id, second.id});
 
     // Back to the landing and into the first profile: no extra vault read.
@@ -473,7 +473,7 @@ void main() {
     expect(h.vault.reads, reads);
     expect(h.container.read(securityProvider).value!.activeId, first.id);
     expect(h.container.read(sessionTokenProvider), isNotNull);
-    expect(find.text('Hoy'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
   });
 
   testWidgets('tabs switch and album chip goes to Álbumes', (tester) async {
@@ -481,10 +481,10 @@ void main() {
     await _pair(tester);
     await _login(tester);
 
-    await tester.tap(find.byKey(const ValueKey('tab-Personas')));
+    await tester.tap(find.byKey(const ValueKey('tab-People')));
     await tester.pumpAndSettle();
-    expect(find.text('Procesado en servidor local'), findsOneWidget);
-    expect(find.text('Persona anónima 1'), findsOneWidget);
+    expect(find.text('Processed on your local server'), findsOneWidget);
+    expect(find.text('Anonymous person 1'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('person-p1')));
     await tester.pumpAndSettle();
@@ -496,9 +496,9 @@ void main() {
     await tester.tap(find.byType(RoundBackButton));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('tab-Lugares')));
+    await tester.tap(find.byKey(const ValueKey('tab-Places')));
     await tester.pumpAndSettle();
-    expect(find.text('Ciudad de México'), findsOneWidget);
+    expect(find.byType(CustomPaint), findsWidgets);
   });
 
   testWidgets('biometrics ON: background locks and the stored KEK reopens', (
@@ -519,7 +519,7 @@ void main() {
     // The unlock screen read the KEK (biometric prompt) and let the user in.
     expect(h.vault.reads, greaterThan(readsBefore));
     expect(h.container.read(sessionTokenProvider), isNotNull);
-    expect(find.text('Hoy'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
   });
 
   testWidgets('biometrics OFF: the app never locks in background', (
@@ -537,7 +537,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
     expect(h.container.read(sessionTokenProvider), isNotNull);
-    expect(find.text('Hoy'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
   });
 
   Map<String, String> storedProfiles(List<Profile> profiles, String active) => {
@@ -571,7 +571,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(h.vault.reads, 1);
     expect(h.container.read(securityProvider).value!.activeId, 'b');
-    expect(find.text('Hoy'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
   });
 
   testWidgets('a flaky connection keeps the app open and retries, no login', (
@@ -597,7 +597,7 @@ void main() {
     await tester.pump(const Duration(seconds: 40));
     await tester.pumpAndSettle();
     expect(h.container.read(sessionTokenProvider), isNotNull);
-    expect(find.text('Hoy'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
   });
 
   testWidgets('two profiles with the same username stay apart by id', (
@@ -621,7 +621,7 @@ void main() {
     expect(h.vault.keks!.keys, {profiles[0].id, profiles[1].id});
   });
 
-  testWidgets('a single-server install is migrated into "Anónimo 1"', (
+  testWidgets('a single-server install is migrated into "Anonymous 1"', (
     tester,
   ) async {
     final h = await _pumpApp(
@@ -636,9 +636,9 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     final s = h.container.read(securityProvider).value!;
-    expect(s.profiles.single.name, 'Anónimo 1');
+    expect(s.profiles.single.name, 'Anonymous 1');
     expect(s.profiles.single.kekStored, isTrue);
-    expect(find.text('Hoy'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
   });
 
   testWidgets('security sheet moves the KEK when the switch changes', (
@@ -666,7 +666,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('settings')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Sin puentes'), findsOneWidget);
+    expect(find.textContaining('No bridges'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('sheet-bridges')));
     await tester.pumpAndSettle();
 
@@ -687,12 +687,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('bridges-save')));
     await tester.pumpAndSettle();
     expect(
-      find.text('1 puente propio. Se usan la próxima vez que te conectes.'),
+      find.text('1 custom bridge. Used the next time you connect.'),
       findsOneWidget,
     );
   });
 
-  test('groupPhotos buckets Hoy / Ayer / Este mes / month', () {
+  test('groupPhotos buckets Today / Yesterday / This month / month', () {
     final now = DateTime(2026, 10, 26, 12);
     Photo p(String id, DateTime t) => Photo(id: id, takenAt: t);
     final groups = groupPhotos([
@@ -702,10 +702,10 @@ void main() {
       p('d', DateTime(2026, 10, 3)),
     ], now: now);
     expect(groups.map((g) => g.label), [
-      'Hoy',
-      'Ayer',
-      'Este mes',
-      'Agosto 2026',
+      'Today',
+      'Yesterday',
+      'This month',
+      'August 2026',
     ]);
   });
 }

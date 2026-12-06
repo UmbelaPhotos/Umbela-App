@@ -40,7 +40,7 @@ class SecureStore {
       final stored = await _storage.read(key: _legacyKekStoredKey) == 'true';
       final profile = Profile(
         id: Profile.newId(),
-        name: 'Anónimo 1',
+        name: 'Anonymous 1',
         color: ProfileColor.blue,
         pairing: PairingData.fromJson(raw),
         kekStored: stored,
@@ -128,8 +128,8 @@ class FlutterKekVault implements KekVault {
       enforceBiometrics: true,
       requireBiometricsPerOperation: true,
       storageNamespace: 'umbela_kek_bio',
-      biometricPromptTitle: 'Desbloquear Umbela',
-      biometricPromptSubtitle: 'Confirma tu identidad para abrir tu fototeca',
+      biometricPromptTitle: 'Unlock Umbela',
+      biometricPromptSubtitle: 'Confirm your identity to open your photo library',
     ),
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.passcode,

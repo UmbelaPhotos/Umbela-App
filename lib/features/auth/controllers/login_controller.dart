@@ -36,14 +36,14 @@ class LoginController extends AsyncNotifier<void> {
   }) async {
     if (username.trim().isEmpty) {
       state = AsyncError(
-        LoginException('Escribe tu usuario.'),
+        LoginException('Enter your username.'),
         StackTrace.current,
       );
       return;
     }
     if (password.isEmpty) {
       state = AsyncError(
-        LoginException('Escribe tu contraseña.'),
+        LoginException('Enter your password.'),
         StackTrace.current,
       );
       return;
@@ -106,11 +106,11 @@ class LoginController extends AsyncNotifier<void> {
       try {
         kek = await security.readKek(profile.id);
       } catch (_) {
-        throw LoginException('No se pudo confirmar tu identidad.');
+        throw LoginException('Could not confirm your identity.');
       }
       if (kek == null) {
         await security.forgetKek(profile.id);
-        throw LoginException('Escribe tu contraseña.');
+        throw LoginException('Enter your password.');
       }
       // The phone has vouched for the user (biometrics, or nothing when they
       // are off): open the app on the cached timeline now, and let Tor and
@@ -152,7 +152,7 @@ class LoginController extends AsyncNotifier<void> {
     final s = await ref.read(securityProvider.future);
     if (s.active == null && !silent) {
       state = AsyncError(
-        LoginException('Vincula tu servidor escaneando el QR.'),
+        LoginException('Link your server by scanning the QR code.'),
         StackTrace.current,
       );
     }
@@ -200,12 +200,12 @@ class LoginController extends AsyncNotifier<void> {
         }
         throw LoginException(
           stored
-              ? 'La contraseña cambió. Escríbela de nuevo.'
-              : 'Contraseña incorrecta.',
+              ? 'The password changed. Enter it again.'
+              : 'Wrong password.',
         );
       }
       throw LoginException(
-        'El servidor no respondió: ${e.message}',
+        'The server did not respond: ${e.message}',
         retryable: true,
       );
     } on ServerIdentityException catch (e) {

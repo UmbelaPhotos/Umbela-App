@@ -46,37 +46,37 @@ class PairingData {
   factory PairingData.parse(String raw) {
     final uri = Uri.tryParse(raw.trim());
     if (uri == null || uri.scheme != 'umbela' || uri.host != 'pair') {
-      throw PairingFormatException('Este QR no es de un servidor Umbela.');
+      throw PairingFormatException('This QR code is not from an Umbela server.');
     }
     final q = uri.queryParameters;
     final onion = (q['onion'] ?? '').toLowerCase();
     if (!_onionV3.hasMatch(onion) && !_isDevHost(onion)) {
-      throw PairingFormatException('Dirección .onion inválida.');
+      throw PairingFormatException('Invalid .onion address.');
     }
     final port = int.tryParse(q['port'] ?? '');
     if (port == null || port < 1 || port > 65535) {
-      throw PairingFormatException('Puerto inválido.');
+      throw PairingFormatException('Invalid port.');
     }
     final salt = _b64(q['salt'], 'salt');
-    if (salt.length < 16) throw PairingFormatException('Salt demasiado corto.');
-    final pk = _b64(q['pk'], 'clave pública');
+    if (salt.length < 16) throw PairingFormatException('Salt too short.');
+    final pk = _b64(q['pk'], 'public key');
     if (pk.length != 32) {
       throw PairingFormatException(
-        'La clave pública debe ser Ed25519 (32 bytes).',
+        'The public key must be Ed25519 (32 bytes).',
       );
     }
     Uint8List? auth;
     final rawAuth = q['auth'];
     if (rawAuth != null && rawAuth.isNotEmpty) {
-      auth = _b32(rawAuth, 'clave de autorización');
+      auth = _b32(rawAuth, 'authorization key');
       if (auth.length != 32) {
         throw PairingFormatException(
-          'La clave de autorización debe ser x25519 (32 bytes).',
+          'The authorization key must be x25519 (32 bytes).',
         );
       }
     } else if (!_isDevHost(onion)) {
       throw PairingFormatException(
-        'Falta la clave de autorización. Actualiza el servidor y genera el QR de nuevo.',
+        'The authorization key is missing. Update the server and generate the QR code again.',
       );
     }
     return PairingData(
@@ -97,7 +97,7 @@ class PairingData {
     var buffer = 0, bits = 0;
     for (final ch in clean.split('')) {
       final i = _b32Alphabet.indexOf(ch);
-      if (i < 0) throw PairingFormatException('Valor inválido en $what.');
+      if (i < 0) throw PairingFormatException('Invalid value in $what.');
       buffer = (buffer << 5) | i;
       bits += 5;
       if (bits >= 8) {
@@ -113,11 +113,11 @@ class PairingData {
   static bool _isDevHost(String h) => h == 'demo.onion' || h == 'localhost';
 
   static Uint8List _b64(String? v, String what) {
-    if (v == null || v.isEmpty) throw PairingFormatException('Falta $what.');
+    if (v == null || v.isEmpty) throw PairingFormatException('Missing $what.');
     try {
       return Uint8List.fromList(base64Url.decode(base64Url.normalize(v)));
     } on FormatException {
-      throw PairingFormatException('Valor inválido en $what.');
+      throw PairingFormatException('Invalid value in $what.');
     }
   }
 

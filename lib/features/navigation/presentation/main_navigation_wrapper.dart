@@ -15,10 +15,10 @@ class _Tab {
 }
 
 const _tabs = [
-  _Tab('/photos', 'Fotos', AppIcons.image),
-  _Tab('/people', 'Personas', AppIcons.users),
-  _Tab('/albums', 'Álbumes', AppIcons.folderHeart),
-  _Tab('/places', 'Lugares', AppIcons.mapPin),
+  _Tab('/photos', 'Photos', AppIcons.image),
+  _Tab('/people', 'People', AppIcons.users),
+  _Tab('/albums', 'Albums', AppIcons.folderHeart),
+  _Tab('/places', 'Places', AppIcons.mapPin),
 ];
 
 /// Shell for the four tabs with the floating glass bar.

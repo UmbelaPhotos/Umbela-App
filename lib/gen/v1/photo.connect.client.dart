@@ -61,6 +61,23 @@ extension type PhotoServiceClient (connect.Transport _transport) {
     );
   }
 
+  Stream<v1photo.Chunk> streamIntermediateImage(
+    v1photo.GetIntermediateImageRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).server(
+      specs.PhotoService.streamIntermediateImage,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
   Stream<v1photo.Chunk> streamFullImage(
     v1photo.GetFullImageRequest input, {
     connect.Headers? headers,

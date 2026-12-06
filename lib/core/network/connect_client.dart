@@ -11,9 +11,8 @@ import '../../gen/v1/auth.pb.dart' show IdentifyRequest;
 import '../../gen/v1/photo.connect.client.dart';
 import '../security/pairing.dart';
 import 'session_interceptor.dart';
-import 'socks5.dart';
+import 'tor_http.dart';
 import 'tor_proxy_service.dart';
-import 'tunnel_socket.dart';
 
 /// Builds the Connect transport for the paired `.onion`. Plain HTTP is fine:
 /// an onion service is already end-to-end encrypted and authenticated.
@@ -43,25 +42,10 @@ class ConnectClientManager {
     close();
     if (tor.status != TorStatus.connected) await tor.start();
     _server = server;
-    final http = io.HttpClient()
-      ..findProxy = ((_) => 'DIRECT')
+    final http = torHttpClient(tor)
       // Opening a connection to an onion costs a whole circuit; keep the
       // ones we have open for a good while.
-      ..idleTimeout = const Duration(minutes: 5)
-      ..connectionFactory = (uri, _, _) {
-        final tunnel = socks5Connect(
-          proxyHost: tor.socksHost,
-          proxyPort: tor.socksPort,
-          targetHost: uri.host,
-          targetPort: uri.port,
-        );
-        return Future.value(
-          io.ConnectionTask.fromSocket(
-            tunnel.then<io.Socket>(TunnelSocket.new),
-            () {},
-          ),
-        );
-      };
+      ..idleTimeout = const Duration(minutes: 5);
     _http = http;
     _transport = protocol.Transport(
       baseUrl: server.baseUrl,

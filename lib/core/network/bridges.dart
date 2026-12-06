@@ -35,8 +35,8 @@ BridgeParse parseBridges(String text) {
     if (_transport.hasMatch(parts.first)) {
       return BridgeParse(
         const [],
-        'Línea $n: solo se admiten puentes simples (IP:puerto HUELLA). '
-        'Los obfs4, snowflake y meek todavía no.',
+        'Line $n: only plain bridges are supported (IP:port FINGERPRINT). '
+        'obfs4, snowflake and meek are not supported yet.',
       );
     }
     final m = _addr.firstMatch(parts.first);
@@ -48,13 +48,13 @@ BridgeParse parseBridges(String text) {
     if (m == null || port < 1 || port > 65535 || octets.any((o) => o > 255)) {
       return BridgeParse(
         const [],
-        'Línea $n: escribe la dirección como IP:puerto, por ejemplo 203.0.113.7:443.',
+        'Line $n: write the address as IP:port, for example 203.0.113.7:443.',
       );
     }
     if (parts.length != 2 || !_fingerprint.hasMatch(parts[1])) {
       return BridgeParse(
         const [],
-        'Línea $n: después de la dirección va la huella, 40 caracteres.',
+        'Line $n: the address must be followed by the fingerprint, 40 characters.',
       );
     }
     out.add('${parts.first} ${parts[1].toUpperCase()}');

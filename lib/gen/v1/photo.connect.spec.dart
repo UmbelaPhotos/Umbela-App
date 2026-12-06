@@ -33,6 +33,13 @@ abstract final class PhotoService {
     v1photo.Chunk.new,
   );
 
+  static const streamIntermediateImage = connect.Spec(
+    '/$name/StreamIntermediateImage',
+    connect.StreamType.server,
+    v1photo.GetIntermediateImageRequest.new,
+    v1photo.Chunk.new,
+  );
+
   static const streamFullImage = connect.Spec(
     '/$name/StreamFullImage',
     connect.StreamType.server,

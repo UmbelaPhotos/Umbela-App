@@ -24,7 +24,7 @@ class PickCoverBanner extends StatelessWidget {
         children: [
           const Expanded(
             child: Text(
-              'Toca la foto que quieras elegir como foto principal',
+              'Tap the photo you want as the cover photo',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -35,7 +35,7 @@ class PickCoverBanner extends StatelessWidget {
           TextButton(
             key: const ValueKey('pick-cover-cancel'),
             onPressed: onCancel,
-            child: const Text('Cancelar'),
+            child: const Text('Cancel'),
           ),
         ],
       ),

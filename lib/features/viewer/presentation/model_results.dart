@@ -93,8 +93,8 @@ class _Tag extends StatelessWidget {
 /// then classification. Empty when no model is on.
 List<Widget> modelResultSections(List<ModelResults> results) => [
   for (final (type, title) in const [
-    (AiModelType.detection, 'Detección'),
-    (AiModelType.classification, 'Clasificación'),
+    (AiModelType.detection, 'Detection'),
+    (AiModelType.classification, 'Classification'),
   ])
     if (results.any((r) => r.type == type)) ...[
       const SizedBox(height: 18),
@@ -131,7 +131,7 @@ class _ModelRow extends StatelessWidget {
           const SizedBox(height: 6),
           if (found.isEmpty)
             Text(
-              results.pending ? 'Aún sin analizar' : 'Sin resultados',
+              results.pending ? 'Not analyzed yet' : 'No results',
               style: const TextStyle(fontSize: 12, color: AppColors.stem),
             )
           else

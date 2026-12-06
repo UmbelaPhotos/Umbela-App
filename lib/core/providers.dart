@@ -1,11 +1,13 @@
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vector_map_tiles/vector_map_tiles.dart' show Style;
 
 import 'data/connect_repositories.dart';
 import 'data/mock_repositories.dart';
 import 'data/models.dart';
 import 'data/repositories.dart';
+import 'map/tor_map_style.dart';
 import 'network/connect_client.dart';
 import 'network/tor_proxy_service.dart';
 import 'security/kek_deriver.dart';
@@ -209,6 +211,11 @@ final coverOverridesProvider =
       CoverOverridesNotifier.new,
     );
 
+/// The 1080 px version shown while the original downloads.
+final photoInterProvider = FutureProvider.autoDispose.family<Uint8List, String>(
+  (ref, id) => ref.watch(photoRepositoryProvider).intermediateImage(id),
+);
+
 /// Originals are big: dropped as soon as the viewer closes.
 final photoBytesProvider = FutureProvider.autoDispose.family<Uint8List, String>(
   (ref, id) => ref.watch(photoRepositoryProvider).fullImage(id),
@@ -222,6 +229,12 @@ final thumbnailProvider = FutureProvider.family<Uint8List, String>(
 
 final placesProvider = FutureProvider<List<Place>>(
   (ref) => ref.watch(placeRepositoryProvider).list(),
+);
+
+/// Map style and tiles from OpenFreeMap through Tor. Null in mock mode: the
+/// Places tab then keeps the drawn grid and never touches the network.
+final mapStyleProvider = FutureProvider<Style?>(
+  (ref) => useMock ? null : loadTorMapStyle(ref.watch(torProxyProvider)),
 );
 
 final photoDetailsProvider = FutureProvider.family<PhotoDetails, String>(

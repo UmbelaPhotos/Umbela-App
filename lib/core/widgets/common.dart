@@ -338,7 +338,7 @@ class AppHeader extends StatelessWidget {
                     SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Buscar personas, lugares o fechas...',
+                        'Search people, places or dates...',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 13, color: AppColors.stem),
@@ -442,7 +442,7 @@ class ErrorView extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Text(
-                        'No se pudo cargar',
+                        'Could not load',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
@@ -451,7 +451,7 @@ class ErrorView extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       const Text(
-                        'Desliza hacia abajo para reintentar.',
+                        'Pull down to retry.',
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 13, color: AppColors.stem),
                       ),

@@ -115,7 +115,7 @@ void main() {
                 albums: [
                   pb.AlbumSummary(
                     id: 'a1',
-                    name: 'Familia',
+                    name: 'Family',
                     photoCount: 3,
                     encrypted: true,
                   ),
@@ -172,7 +172,7 @@ void main() {
 
       token = res.sessionToken;
       final albums = await client.photos.listAlbums(pb.ListAlbumsRequest());
-      expect(albums.albums.single.name, 'Familia');
+      expect(albums.albums.single.name, 'Family');
       expect(seenAuth['/umbela.v1.PhotoService/ListAlbums'], 'Bearer tok-1');
 
       // Server drops the session: the interceptor reports it.

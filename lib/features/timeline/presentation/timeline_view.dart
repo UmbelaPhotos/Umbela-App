@@ -60,7 +60,7 @@ class _TimelineViewState extends ConsumerState<TimelineView> {
                   child: state.connecting
                       ? const CircularProgressIndicator()
                       : const Text(
-                          'Aún no hay fotos',
+                          'No photos yet',
                           style: TextStyle(color: AppColors.stem),
                         ),
                 ),
@@ -139,7 +139,7 @@ class _OfflineBanner extends StatelessWidget {
   Widget build(BuildContext context) => const Padding(
     padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
     child: Text(
-      'Sin conexión con el servidor. Desliza hacia abajo para reintentar.',
+      'No connection to the server. Pull down to retry.',
       textAlign: TextAlign.center,
       style: TextStyle(fontSize: 12, color: AppColors.stem),
     ),

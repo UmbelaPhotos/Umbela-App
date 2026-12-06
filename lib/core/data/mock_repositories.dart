@@ -10,22 +10,22 @@ class MockData {
   MockData._();
 
   static const people = [
-    Person(id: 'p1', name: 'Mamá', photoCount: 248, albumCount: 6, seed: 0),
+    Person(id: 'p1', name: 'Mom', photoCount: 248, albumCount: 6, seed: 0),
     Person(id: 'p2', name: 'Carlos', photoCount: 132, albumCount: 4, seed: 1),
     Person(id: 'p3', name: 'Sofía', photoCount: 97, albumCount: 3, seed: 2),
     Person(id: 'p4', name: '', photoCount: 14, albumCount: 1, seed: 3),
   ];
 
   static const albums = [
-    Album(id: 'a1', name: 'Familia 2026', photoCount: 312),
-    Album(id: 'a2', name: 'Vacaciones', photoCount: 184),
-    Album(id: 'a3', name: 'Cumpleaños Sofía', photoCount: 76, videoCover: true),
-    Album(id: 'a4', name: 'Mascotas', photoCount: 58),
+    Album(id: 'a1', name: 'Family 2026', photoCount: 312),
+    Album(id: 'a2', name: 'Vacation', photoCount: 184),
+    Album(id: 'a3', name: 'Sofía’s birthday', photoCount: 76, videoCover: true),
+    Album(id: 'a4', name: 'Pets', photoCount: 58),
   ];
 
   static const places = [
     Place(id: 'l1', name: 'León de los Aldama, Gto.', photoCount: 428),
-    Place(id: 'l2', name: 'Ciudad de México', photoCount: 156),
+    Place(id: 'l2', name: 'Mexico City', photoCount: 156),
     Place(id: 'l3', name: 'Guanajuato Centro', photoCount: 63),
   ];
 
@@ -138,10 +138,10 @@ class MockPhotoRepository implements PhotoRepository {
       width: 4032,
       height: 3024,
       title: 'IMG_2043.jpg',
-      description: 'Cumpleaños en el jardín',
+      description: 'Birthday in the garden',
       addedAt: DateTime(2026, 9, 15, 9, 10),
       faces: const [
-        FaceInPhoto(personId: 'p1', name: 'Mamá', confidence: 0.98, seed: 0),
+        FaceInPhoto(personId: 'p1', name: 'Mom', confidence: 0.98, seed: 0),
         FaceInPhoto(personId: 'p2', name: 'Carlos', confidence: 0.94, seed: 1),
         FaceInPhoto(personId: 'p3', name: 'Sofía', confidence: 0.89, seed: 2),
       ],
@@ -150,6 +150,9 @@ class MockPhotoRepository implements PhotoRepository {
 
   @override
   Future<Uint8List> thumbnail(String photoId) async => Uint8List(0);
+
+  @override
+  Future<Uint8List> intermediateImage(String photoId) async => Uint8List(0);
 
   @override
   Future<Uint8List> fullImage(String photoId) async => Uint8List(0);

@@ -82,7 +82,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         color: AppColors.ink,
                       ),
                       decoration: InputDecoration(
-                        hintText: 'Buscar personas, lugares o fechas...',
+                        hintText: 'Search people, places or dates...',
                         isDense: true,
                         prefixIcon: const Icon(
                           AppIcons.search,
@@ -133,7 +133,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     const SliverPadding(
       padding: EdgeInsets.fromLTRB(16, 18, 16, 0),
       sliver: SliverToBoxAdapter(
-        child: SectionTitle('Por lo que se ve', icon: AppIcons.search),
+        child: SectionTitle('By what it shows', icon: AppIcons.search),
       ),
     ),
     if (people.isNotEmpty)
@@ -169,7 +169,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         sliver: SliverToBoxAdapter(
           child: PillButton(
             key: const ValueKey('search-photos'),
-            label: 'Buscar «$query» en las fotos',
+            label: 'Search photos for “$query”',
             ghost: true,
             onPressed: _ask,
           ),
@@ -185,7 +185,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   ) {
     if (query.trim().isEmpty) {
       return const _Hint(
-        'Busca por nombre, lugar o fecha.\nEj.: "Mamá", "León", "agosto 2026", "ayer".',
+        'Search by name, place or date.\nE.g.: "Mom", "León", "august 2026", "yesterday".',
       );
     }
     final ids = _with.where((id) => people.any((p) => p.id == id)).toList()
@@ -193,11 +193,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return CustomScrollView(
       slivers: [
         if (r.isEmpty && _asked != query.trim())
-          const SliverToBoxAdapter(child: _Hint('Sin resultados')),
+          const SliverToBoxAdapter(child: _Hint('No results')),
         if (r.people.isNotEmpty)
           SliverToBoxAdapter(
             child: _Section(
-              'Personas',
+              'People',
               Wrap(
                 spacing: 16,
                 runSpacing: 12,
@@ -228,7 +228,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         if (r.albums.isNotEmpty)
           SliverToBoxAdapter(
             child: _Section(
-              'Álbumes',
+              'Albums',
               Column(
                 children: [
                   for (final a in r.albums)
@@ -236,7 +236,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       key: ValueKey('result-album-${a.id}'),
                       icon: AppIcons.folderHeart,
                       title: a.name,
-                      subtitle: '${a.photoCount} fotos',
+                      subtitle: '${a.photoCount} photos',
                       onTap: () => context.push('/album/${a.id}'),
                     ),
                 ],
@@ -246,7 +246,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         if (r.places.isNotEmpty)
           SliverToBoxAdapter(
             child: _Section(
-              'Lugares',
+              'Places',
               Column(
                 children: [
                   for (final p in r.places)
@@ -254,7 +254,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       key: ValueKey('result-place-${p.id}'),
                       icon: AppIcons.mapPin,
                       title: p.name,
-                      subtitle: '${p.photoCount} fotos',
+                      subtitle: '${p.photoCount} photos',
                       onTap: () => context.go('/places'),
                     ),
                 ],
@@ -265,7 +265,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           const SliverPadding(
             padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
             sliver: SliverToBoxAdapter(
-              child: SectionTitle('Fotos', icon: AppIcons.image),
+              child: SectionTitle('Photos', icon: AppIcons.image),
             ),
           ),
           ...timelineSlivers(r.photos, (p) => openPhoto(context, p, r.photos)),
@@ -298,12 +298,12 @@ class _Found extends ConsumerWidget {
             child: Center(
               child: TextButton(
                 onPressed: () => ref.invalidate(search),
-                child: const Text('No se pudo buscar. Reintentar'),
+                child: const Text('Search failed. Retry'),
               ),
             ),
           ),
           data: (photos) => photos.isEmpty
-              ? const SliverToBoxAdapter(child: _Hint('Ninguna foto coincide'))
+              ? const SliverToBoxAdapter(child: _Hint('No photos match'))
               // Best match first, so they are not grouped by date.
               : SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),

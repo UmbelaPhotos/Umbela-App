@@ -169,7 +169,7 @@ class BackupController extends Notifier<BackupState> {
   static String _why(Object e) {
     if (e is ConnectException) {
       if (e.code == Code.unimplemented) {
-        return 'el servidor no tiene la subida de fotos, actualízalo y reinícialo';
+        return 'the server does not support photo uploads, update and restart it';
       }
       return '${e.code.name}: ${e.message}';
     }

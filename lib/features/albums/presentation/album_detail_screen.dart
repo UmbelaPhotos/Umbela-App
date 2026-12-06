@@ -42,7 +42,7 @@ class _AlbumDetailScreenState extends ConsumerState<AlbumDetailScreen> {
       overrides.remove(key);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo cambiar la foto principal')),
+          const SnackBar(content: Text('Could not change the cover photo')),
         );
       }
       return;
@@ -91,7 +91,7 @@ class _AlbumDetailScreenState extends ConsumerState<AlbumDetailScreen> {
                 SliverFillRemaining(
                   child: Center(
                     child: Text(
-                      'No se pudo cargar. Desliza hacia abajo para reintentar.\n$e',
+                      'Could not load. Pull down to retry.\n$e',
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -195,7 +195,7 @@ class _Header extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${album?.photoCount ?? 0} fotos',
+                      '${album?.photoCount ?? 0} photos',
                       style: const TextStyle(
                         fontSize: 12.5,
                         color: AppColors.stem,

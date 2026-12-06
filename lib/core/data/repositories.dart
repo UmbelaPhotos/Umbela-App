@@ -25,6 +25,7 @@ abstract class PhotoRepository {
   });
   Future<PhotoDetails> details(String photoId);
   Future<Uint8List> thumbnail(String photoId);
+  Future<Uint8List> intermediateImage(String photoId);
   Future<Uint8List> fullImage(String photoId);
 
   /// Flips the favorite flag and returns the new value.

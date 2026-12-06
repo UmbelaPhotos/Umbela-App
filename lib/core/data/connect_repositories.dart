@@ -52,6 +52,7 @@ Place _place(pb.PlaceSummary p) => Place(
   photoCount: p.photoCount,
   latitude: p.latitude,
   longitude: p.longitude,
+  coverPhotoId: p.coverPhotoId,
 );
 
 /// Models of a type this version of the app does not know are left out.
@@ -110,7 +111,7 @@ const _abandonAfter = Duration(seconds: 3);
 
 class _Abandoned implements Exception {
   @override
-  String toString() => 'Petición abandonada: ya no se necesita.';
+  String toString() => 'Request abandoned: no longer needed.';
 }
 
 /// [source] until [shouldStop] turns true (checked once a second): then the
@@ -140,7 +141,7 @@ Stream<T> _abortable<T>(Stream<T> source, bool Function() shouldStop) async* {
 /// must never be sent in that case.
 class ServerIdentityException implements Exception {
   @override
-  String toString() => 'No se pudo verificar la identidad del servidor.';
+  String toString() => 'Could not verify the server’s identity.';
 }
 
 class ConnectAuthRepository implements AuthRepository {
@@ -344,6 +345,13 @@ class ConnectPhotoRepository implements PhotoRepository {
     }
     return (e is TimeoutException || e is SocketException) && e is! _Abandoned;
   }
+
+  @override
+  Future<Uint8List> intermediateImage(String photoId) => _collect(
+    _client.photos.streamIntermediateImage(
+      pb.GetIntermediateImageRequest(photoId: photoId),
+    ),
+  );
 
   @override
   Future<Uint8List> fullImage(String photoId) => _collect(

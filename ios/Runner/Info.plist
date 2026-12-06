@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Umbela sube las fotos de este teléfono a tu servidor privado.</string>
+	<string>Umbela uploads this phone’s photos to your private server.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Umbela usa la cámara para escanear el QR de tu servidor.</string>
+	<string>Umbela uses the camera to scan your server’s QR code.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Umbela usa Face ID para desbloquear tu fototeca.</string>
+	<string>Umbela uses Face ID to unlock your photo library.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
