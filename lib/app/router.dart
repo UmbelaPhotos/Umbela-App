@@ -12,6 +12,7 @@ import '../features/models/presentation/models_screen.dart';
 import '../features/navigation/presentation/main_navigation_wrapper.dart';
 import '../features/people/presentation/people_tab_screen.dart';
 import '../features/people/presentation/person_detail_screen.dart';
+import '../features/places/presentation/place_detail_screen.dart';
 import '../features/places/presentation/places_tab_screen.dart';
 import '../features/search/presentation/search_screen.dart';
 import '../features/timeline/presentation/photos_tab_screen.dart';
@@ -89,6 +90,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/album/:id',
         builder: (_, s) => AlbumDetailScreen(albumId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/place/:ids',
+        builder: (_, s) => PlaceDetailScreen(
+          placeIds: s.pathParameters['ids']!,
+          args: s.extra is PlaceArgs ? s.extra as PlaceArgs : null,
+        ),
       ),
       GoRoute(
         path: '/person/:id',

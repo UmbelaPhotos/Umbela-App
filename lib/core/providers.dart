@@ -231,6 +231,11 @@ final placesProvider = FutureProvider<List<Place>>(
   (ref) => ref.watch(placeRepositoryProvider).list(),
 );
 
+/// The photos of some places; [ids] are place ids joined with commas.
+final placePhotosProvider = FutureProvider.family<List<Photo>, String>(
+  (ref, ids) => ref.watch(placeRepositoryProvider).photos(ids.split(',')),
+);
+
 /// Map style and tiles from OpenFreeMap through Tor. Null in mock mode: the
 /// Places tab then keeps the drawn grid and never touches the network.
 final mapStyleProvider = FutureProvider<Style?>(

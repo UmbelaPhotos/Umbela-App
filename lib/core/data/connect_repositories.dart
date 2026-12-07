@@ -503,6 +503,24 @@ class ConnectPlaceRepository implements PlaceRepository {
     final res = await _client.photos.listPlaces(pb.ListPlacesRequest());
     return res.places.map(_place).toList();
   }
+
+  @override
+  Future<List<Photo>> photos(List<String> placeIds) async {
+    final photos = <Photo>[];
+    var cursor = '';
+    do {
+      final res = await _client.photos.getTimeline(
+        pb.GetTimelineRequest(
+          placeId: placeIds.join(','),
+          cursor: cursor,
+          pageSize: 500,
+        ),
+      );
+      photos.addAll(res.photos.map(_photo));
+      cursor = res.photos.isEmpty ? '' : res.nextCursor;
+    } while (cursor.isNotEmpty);
+    return photos;
+  }
 }
 
 class ConnectBackupRepository implements BackupRepository {

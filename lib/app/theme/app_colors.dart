@@ -12,6 +12,7 @@ class AppColors {
   static const stem = Color(0xFF7E41B2);
   static const ink = Color(0xFF220B35);
   static const viewerBg = Color(0xFF1F0A30);
+
   /// Single-photo viewer: much darker than [viewerBg] so the photo stands out.
   static const photoBg = Color(0xFF080210);
   static const photoBgTop = Color(0xFF220B3A);

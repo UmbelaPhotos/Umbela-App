@@ -327,6 +327,12 @@ class MockPlaceRepository implements PlaceRepository {
     await Future<void>.delayed(_latency);
     return MockData.places;
   }
+
+  @override
+  Future<List<Photo>> photos(List<String> placeIds) async {
+    await Future<void>.delayed(_latency);
+    return MockData.photos(count: 8);
+  }
 }
 
 class MockBackupRepository implements BackupRepository {

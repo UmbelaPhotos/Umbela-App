@@ -198,11 +198,7 @@ class LoginController extends AsyncNotifier<void> {
         if (stored && profile != null) {
           await ref.read(securityProvider.notifier).forgetKek(profile.id);
         }
-        throw LoginException(
-          stored
-              ? 'The password changed. Enter it again.'
-              : 'Wrong password.',
-        );
+        throw LoginException('Incorrect credentials');
       }
       throw LoginException(
         'The server did not respond: ${e.message}',

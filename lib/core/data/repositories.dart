@@ -84,6 +84,9 @@ abstract class AiRepository {
 
 abstract class PlaceRepository {
   Future<List<Place>> list();
+
+  /// The photos taken in some places, newest first.
+  Future<List<Photo>> photos(List<String> placeIds);
 }
 
 class VaultStatus {

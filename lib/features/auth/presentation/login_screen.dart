@@ -247,6 +247,9 @@ class _BrandState extends State<_Brand> with SingleTickerProviderStateMixin {
       bottom: false,
       child: Center(
         child: SingleChildScrollView(
+          // The logo's glow reaches far past its box: clipping it shows a
+          // square when the keyboard shrinks this area.
+          clipBehavior: Clip.none,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
