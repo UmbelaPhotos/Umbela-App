@@ -103,3 +103,14 @@ Future<bool> writeOnionClientAuth({
   }
   return true;
 }
+
+/// Removes what [writeOnionClientAuth] stored for [onion].
+Future<void> deleteOnionClientAuth({
+  required String stateDir,
+  required String onion,
+}) async {
+  final id = onionId(onion);
+  if (id == null) return;
+  final dir = Directory('$stateDir/keystore/client/$id');
+  if (await dir.exists()) await dir.delete(recursive: true);
+}

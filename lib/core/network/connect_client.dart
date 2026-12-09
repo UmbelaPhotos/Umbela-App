@@ -1,10 +1,13 @@
 // ignore_for_file: prefer_initializing_formals
 import 'dart:async';
 import 'dart:io' as io;
+import 'dart:typed_data';
 
 import 'package:connectrpc/io.dart';
 import 'package:connectrpc/protobuf.dart';
 import 'package:connectrpc/protocol/connect.dart' as protocol;
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 
 import '../../gen/v1/auth.connect.client.dart';
 import '../../gen/v1/auth.pb.dart' show IdentifyRequest;
@@ -14,8 +17,8 @@ import 'session_interceptor.dart';
 import 'tor_http.dart';
 import 'tor_proxy_service.dart';
 
-/// Builds the Connect transport for the paired `.onion`. Plain HTTP is fine:
-/// an onion service is already end-to-end encrypted and authenticated.
+/// Builds the Connect transport for the paired `.onion`. TLS inside the onion
+/// adds the post-quantum key exchange; `Identify` authenticates its certificate.
 class ConnectClientManager {
   ConnectClientManager({
     required this.tor,
@@ -36,13 +39,32 @@ class ConnectClientManager {
   io.HttpClient? _http;
   PairingData? _server;
 
+  /// SHA-256 of each server's certificate, by host. Shared by every manager:
+  /// the one rebuilt after pairing must keep the verified certificate.
+  static final _pins = <String, Uint8List>{};
+
+  Uint8List? get certHash => _pins[_server?.onion];
+
+  /// The server failed to prove who it is: drop its certificate.
+  void forgetServer() {
+    _pins.remove(_server?.onion);
+    close();
+  }
+
   /// Starts Tor if needed and points the transport at [server].
   Future<void> connect(PairingData server) async {
     if (_transport != null && _server == server) return;
     close();
     if (tor.status != TorStatus.connected) await tor.start();
     _server = server;
-    final http = torHttpClient(tor)
+    // Only the first certificate seen is accepted; `unlock` verifies it.
+    bool pinned(io.X509Certificate cert, String host) {
+      if (host != server.onion) return false;
+      final hash = Uint8List.fromList(sha256.convert(cert.der).bytes);
+      return listEquals(_pins.putIfAbsent(host, () => hash), hash);
+    }
+
+    final http = torHttpClient(tor, acceptCertificate: pinned)
       // Opening a connection to an onion costs a whole circuit; keep the
       // ones we have open for a good while.
       ..idleTimeout = const Duration(minutes: 5);

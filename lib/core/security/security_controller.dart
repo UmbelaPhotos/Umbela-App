@@ -219,7 +219,8 @@ class SecurityController extends AsyncNotifier<SecurityState> {
     _keks = null;
   }
 
-  /// Removes a profile from the phone: its KEK, its cached timeline, its row.
+  /// Removes a profile from the phone: its KEK, its cached timeline, its Tor key,
+  /// its row.
   Future<void> removeProfile(String id) async {
     final profile = _s.profiles.where((p) => p.id == id).firstOrNull;
     if (profile == null) return;
@@ -230,6 +231,11 @@ class SecurityController extends AsyncNotifier<SecurityState> {
     }
     await TimelineCache(profileId: id).clear();
     final left = _s.profiles.where((p) => p.id != id).toList();
+    // Another profile may be paired with the same server.
+    final onion = profile.pairing.onion;
+    if (!left.any((p) => p.pairing.onion == onion)) {
+      await ref.read(torProxyProvider).forgetOnion(onion);
+    }
     final active = _s.activeId == id
         ? (left.isEmpty ? null : left.first.id)
         : _s.activeId;

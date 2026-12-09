@@ -200,7 +200,7 @@ PairingData demoPairing() => PairingData(
   onion: 'demo.onion',
   port: 80,
   salt: Uint8List.fromList(List.generate(16, (i) => i + 1)),
-  serverKey: Uint8List(32),
+  identitySecret: Uint8List(32),
 );
 
 class _Brand extends StatefulWidget {

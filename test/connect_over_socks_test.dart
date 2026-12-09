@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:cryptography/cryptography.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:umbela_app/core/data/connect_repositories.dart';
 import 'package:umbela_app/core/network/connect_client.dart';
@@ -12,6 +12,27 @@ import 'package:umbela_app/core/security/pairing.dart';
 import 'package:umbela_app/core/security/server_identity.dart';
 import 'package:umbela_app/gen/v1/auth.pb.dart' as auth;
 import 'package:umbela_app/gen/v1/photo.pb.dart' as pb;
+
+/// Self-signed, only for this test.
+const _cert = '''
+-----BEGIN CERTIFICATE-----
+MIIBUDCB+KADAgECAhQnzU2ikh7COpLq12UHfY4KANy0+zAKBggqhkjOPQQDAjAP
+MQ0wCwYDVQQDDAR0ZXN0MB4XDTI2MTIwODIzMTg0NloXDTM2MTIwNTIzMTg0Nlow
+DzENMAsGA1UEAwwEdGVzdDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABCdnPEoL
+QXohzA+2uE9SAw111XAvUTUzGn8pEjN1AHz7xKInP1rKy+N/7E77AO0uKxFWxZ0J
+3rfAkT/0iS2FZ1GjMjAwMB0GA1UdDgQWBBSSLeO7pZaiYqdi1ewavhMnrG3bajAP
+BgNVHRMBAf8EBTADAQH/MAoGCCqGSM49BAMCA0cAMEQCIFCySxm/VGDROJbmfzCl
+HmwGslUsQtC9DXVuCuWvK6MrAiALuHlDmDCZPrE6gXEr/DvQTv50Di4DXOl4+/mX
+5tqY7A==
+-----END CERTIFICATE-----
+''';
+const _key = '''
+-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgivZePCpWQ6ewSHz5
+5wvwFtaAKv1sMiFDVEbu7/WrohGhRANCAAQnZzxKC0F6IcwPtrhPUgMNddVwL1E1
+Mxp/KRIzdQB8+8SiJz9aysvjf+xO+wDtLisRVsWdCd63wJE/9IkthWdR
+-----END PRIVATE KEY-----
+''';
 
 /// Minimal SOCKS5 proxy: records the requested domain and bridges to [target].
 class FakeSocksProxy {
@@ -66,20 +87,29 @@ class FakeSocksProxy {
 void main() {
   late HttpServer origin;
   late FakeSocksProxy proxy;
-  late SimpleKeyPair serverKey;
   late PairingData pairing;
   final seenAuth = <String, String?>{};
   var unlockCalls = 0;
-  late Future<SimpleKeyPair> identityKey;
+  late Uint8List serverSecret;
+  late Uint8List provenCert;
+  final secret = Uint8List.fromList(List.filled(32, 7));
+  final certDer = base64Decode(
+    _cert.split('\n').where((l) => !l.startsWith('-')).join(),
+  );
 
   setUp(() async {
     seenAuth.clear();
     unlockCalls = 0;
-    final ed = Ed25519();
-    serverKey = await ed.newKeyPair();
-    identityKey = Future.value(serverKey);
+    serverSecret = secret;
+    provenCert = certDer;
 
-    origin = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    origin = await HttpServer.bindSecure(
+      InternetAddress.loopbackIPv4,
+      0,
+      SecurityContext()
+        ..useCertificateChainBytes(utf8.encode(_cert))
+        ..usePrivateKeyBytes(utf8.encode(_key)),
+    );
     origin.listen((req) async {
       final body = await req.fold<List<int>>([], (a, b) => a..addAll(b));
       final path = req.uri.path;
@@ -88,12 +118,13 @@ void main() {
       switch (path) {
         case '/umbela.v1.AuthService/Identify':
           final nonce = auth.IdentifyRequest.fromBuffer(body).nonce;
-          final sig = await ed.sign([
+          final proof = Hmac(sha256, serverSecret).convert([
             ...utf8.encode(identifyContext),
             ...nonce,
-          ], keyPair: await identityKey);
+            ...sha256.convert(provenCert).bytes,
+          ]);
           req.response.add(
-            auth.IdentifyResponse(signature: sig.bytes).writeToBuffer(),
+            auth.IdentifyResponse(signature: proof.bytes).writeToBuffer(),
           );
         case '/umbela.v1.AuthService/Unlock':
           unlockCalls++;
@@ -134,7 +165,7 @@ void main() {
       onion: 'abcdefghijklmnop.onion',
       port: 80,
       salt: Uint8List(16),
-      serverKey: Uint8List.fromList((await serverKey.extractPublicKey()).bytes),
+      identitySecret: secret,
     );
   });
 
@@ -187,12 +218,24 @@ void main() {
   );
 
   test('an impostor server never receives the KEK', () async {
-    identityKey = Ed25519().newKeyPair(); // signs with a key not in the QR
+    serverSecret = Uint8List(32); // not the secret in the QR
     final client = manager(() => null, () {});
     final repo = ConnectAuthRepository(client);
 
     await expectLater(
       repo.unlock(server: pairing, kek: Uint8List(32)),
+      throwsA(isA<ServerIdentityException>()),
+    );
+    expect(unlockCalls, 0);
+    client.close();
+  });
+
+  test('a relayed proof, made for another certificate, is rejected', () async {
+    provenCert = Uint8List.fromList([1, 2, 3]);
+    final client = manager(() => null, () {});
+
+    await expectLater(
+      ConnectAuthRepository(client).unlock(server: pairing, kek: Uint8List(32)),
       throwsA(isA<ServerIdentityException>()),
     );
     expect(unlockCalls, 0);

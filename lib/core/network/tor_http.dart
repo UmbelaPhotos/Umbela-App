@@ -9,7 +9,11 @@ import 'tunnel_socket.dart';
 /// An [HttpClient] whose every connection is a SOCKS5 tunnel through [tor].
 /// Host names go to Tor unresolved, so DNS never leaves the device.
 /// `https` URLs get TLS on top of the tunnel; `http` ones go as they are.
-HttpClient torHttpClient(TorProxyService tor, {SecurityContext? context}) =>
+HttpClient torHttpClient(
+  TorProxyService tor, {
+  SecurityContext? context,
+  bool Function(X509Certificate cert, String host)? acceptCertificate,
+}) =>
     HttpClient()
       ..findProxy = ((_) => 'DIRECT')
       ..connectionFactory = (uri, _, _) {
@@ -20,7 +24,9 @@ HttpClient torHttpClient(TorProxyService tor, {SecurityContext? context}) =>
           targetPort: uri.port,
         );
         final socket = uri.scheme == 'https'
-            ? tunnel.then((t) => _secure(t, uri.host, context))
+            ? tunnel.then(
+                (t) => _secure(t, uri.host, context, acceptCertificate),
+              )
             : tunnel.then<Socket>(TunnelSocket.new);
         return Future.value(ConnectionTask.fromSocket(socket, () {}));
       };
@@ -32,6 +38,7 @@ Future<Socket> _secure(
   Socks5Tunnel tunnel,
   String host,
   SecurityContext? context,
+  bool Function(X509Certificate cert, String host)? accept,
 ) async {
   final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
   try {
@@ -58,7 +65,12 @@ Future<Socket> _secure(
       onError: (_) => tunnel.socket.destroy(),
       cancelOnError: true,
     );
-    return await SecureSocket.secure(local, host: host, context: context);
+    return await SecureSocket.secure(
+      local,
+      host: host,
+      context: context,
+      onBadCertificate: accept == null ? null : (cert) => accept(cert, host),
+    );
   } catch (_) {
     tunnel.socket.destroy();
     rethrow;

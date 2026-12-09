@@ -70,6 +70,9 @@ void main() {
       final pub = (await pair.extractPublicKey()).bytes;
       final raw = base64.decode(_body(text));
       expect(raw.sublist(77, 109), pub);
+
+      await deleteOnionClientAuth(stateDir: tmp.path, onion: '$id.onion');
+      expect(file.existsSync(), isFalse);
     },
   );
 

@@ -137,7 +137,7 @@ Stream<T> _abortable<T>(Stream<T> source, bool Function() shouldStop) async* {
   }
 }
 
-/// Thrown when the server does not hold the key from the pairing QR. The KEK
+/// Thrown when the server does not hold the secret from the pairing QR. The KEK
 /// must never be sent in that case.
 class ServerIdentityException implements Exception {
   @override
@@ -161,15 +161,21 @@ class ConnectAuthRepository implements AuthRepository {
     final nonce = Uint8List.fromList(
       List.generate(32, (_) => _random.nextInt(256)),
     );
-    final proof = await _client.auth.identify(
-      auth.IdentifyRequest(nonce: nonce),
-    );
-    final ok = await verifyServerIdentity(
-      serverKey: server.serverKey,
-      nonce: nonce,
-      signature: Uint8List.fromList(proof.signature),
-    );
-    if (!ok) throw ServerIdentityException();
+    try {
+      final res = await _client.auth.identify(
+        auth.IdentifyRequest(nonce: nonce),
+      );
+      final ok = verifyServerIdentity(
+        secret: server.identitySecret,
+        nonce: nonce,
+        certHash: _client.certHash!,
+        proof: Uint8List.fromList(res.signature),
+      );
+      if (!ok) throw ServerIdentityException();
+    } catch (_) {
+      _client.forgetServer();
+      rethrow;
+    }
 
     final res = await _client.auth.unlock(auth.UnlockRequest(kek: kek));
     return UnlockResult(res.sessionToken);

@@ -1,26 +1,24 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:cryptography/cryptography.dart';
+import 'package:crypto/crypto.dart';
 
-const identifyContext = 'umbela-identify-v1';
+const identifyContext = 'umbela-identify-v2';
 
-/// True when [signature] is the server's Ed25519 signature of
-/// `"umbela-identify-v1" || nonce` under the key from the pairing QR.
-Future<bool> verifyServerIdentity({
-  required Uint8List serverKey,
+/// True when [proof] is `HMAC(secret, context || nonce || certHash)`: the
+/// server holds the secret from the pairing QR, and [certHash] is the
+/// certificate it is really using.
+bool verifyServerIdentity({
+  required Uint8List secret,
   required Uint8List nonce,
-  required Uint8List signature,
+  required Uint8List certHash,
+  required Uint8List proof,
 }) {
-  final message = Uint8List.fromList([
+  final expected = Hmac(sha256, secret).convert([
     ...utf8.encode(identifyContext),
     ...nonce,
+    ...certHash,
   ]);
-  return Ed25519().verify(
-    message,
-    signature: Signature(
-      signature,
-      publicKey: SimplePublicKey(serverKey, type: KeyPairType.ed25519),
-    ),
-  );
+  // Digest compares in constant time.
+  return expected == Digest(proof);
 }

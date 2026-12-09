@@ -23,6 +23,9 @@ abstract class TorProxyService {
   /// after [start] and before connecting.
   Future<void> authorizeOnion(String onion, Uint8List privateKey);
 
+  /// Deletes the key [authorizeOnion] stored for [onion].
+  Future<void> forgetOnion(String onion);
+
   /// Makes the next [start] connect through [lines] (see [parseBridges]);
   /// empty means directly. If Tor is running with other bridges it is
   /// stopped. Returns true when it was, so callers drop connections that
@@ -106,6 +109,12 @@ class ArtiTorProxyService implements TorProxyService {
       privateKey: privateKey,
     );
   }
+
+  @override
+  Future<void> forgetOnion(String onion) async {
+    final base = (await getApplicationSupportDirectory()).path;
+    await deleteOnionClientAuth(stateDir: '$base/tor_state', onion: onion);
+  }
 }
 
 /// Uses an already-running SOCKS5 proxy (Orbot, system `tor`, ...). Meant for
@@ -139,6 +148,9 @@ class ExternalSocksProxyService implements TorProxyService {
   /// `<onion>:descriptor:x25519:<key>` in its `ClientOnionAuthDir`.
   @override
   Future<void> authorizeOnion(String onion, Uint8List privateKey) async {}
+
+  @override
+  Future<void> forgetOnion(String onion) async {}
 
   /// Bridges belong to the Tor you run yourself.
   @override

@@ -9,7 +9,7 @@ class PairingFormatException implements Exception {
 }
 
 /// What the server's QR carries:
-/// `umbela://pair?onion=<host>.onion&port=<n>&salt=<b64url>&pk=<b64url>&auth=<b32>`.
+/// `umbela://pair?onion=<host>.onion&port=<n>&salt=<b64url>&id=<b64url>&auth=<b32>`.
 ///
 /// `auth` is the x25519 private key (base32, no padding) that Tor needs to
 /// reach the onion service (v3 client authorization). Keep it like a secret:
@@ -20,10 +20,10 @@ class PairingData {
     required this.onion,
     required this.port,
     required Uint8List salt,
-    required Uint8List serverKey,
+    required Uint8List identitySecret,
     Uint8List? clientAuth,
   }) : salt = Uint8List.fromList(salt),
-       serverKey = Uint8List.fromList(serverKey),
+       identitySecret = Uint8List.fromList(identitySecret),
        clientAuth = clientAuth == null ? null : Uint8List.fromList(clientAuth);
 
   final String onion;
@@ -32,14 +32,14 @@ class PairingData {
   /// Argon2id salt for the KEK (same one the server vault uses).
   final Uint8List salt;
 
-  /// Ed25519 public key of the server, used to authenticate it.
-  final Uint8List serverKey;
+  /// Secret shared with the server, used to authenticate it (32 bytes).
+  final Uint8List identitySecret;
 
   /// x25519 private key that authorizes this phone on the onion service
   /// (32 bytes). Null only for dev hosts, which have no onion auth.
   final Uint8List? clientAuth;
 
-  String get baseUrl => 'http://$onion:$port';
+  String get baseUrl => 'https://$onion:$port';
 
   static final _onionV3 = RegExp(r'^[a-z2-7]{56}\.onion$');
 
@@ -59,11 +59,9 @@ class PairingData {
     }
     final salt = _b64(q['salt'], 'salt');
     if (salt.length < 16) throw PairingFormatException('Salt too short.');
-    final pk = _b64(q['pk'], 'public key');
-    if (pk.length != 32) {
-      throw PairingFormatException(
-        'The public key must be Ed25519 (32 bytes).',
-      );
+    final identity = _b64(q['id'], 'identity secret');
+    if (identity.length != 32) {
+      throw PairingFormatException('The identity secret must be 32 bytes.');
     }
     Uint8List? auth;
     final rawAuth = q['auth'];
@@ -83,7 +81,7 @@ class PairingData {
       onion: onion,
       port: port,
       salt: salt,
-      serverKey: pk,
+      identitySecret: identity,
       clientAuth: auth,
     );
   }
@@ -125,7 +123,7 @@ class PairingData {
     'onion': onion,
     'port': port,
     'salt': base64Encode(salt),
-    'pk': base64Encode(serverKey),
+    'id': base64Encode(identitySecret),
     if (clientAuth != null) 'auth': base64Encode(clientAuth!),
   });
 
@@ -135,7 +133,7 @@ class PairingData {
       onion: m['onion'] as String,
       port: m['port'] as int,
       salt: base64Decode(m['salt'] as String),
-      serverKey: base64Decode(m['pk'] as String),
+      identitySecret: base64Decode(m['id'] as String),
       // Absent in profiles saved before client authorization existed.
       clientAuth: m['auth'] == null ? null : base64Decode(m['auth'] as String),
     );
@@ -147,7 +145,7 @@ class PairingData {
       other.onion == onion &&
       other.port == port &&
       _eq(other.salt, salt) &&
-      _eq(other.serverKey, serverKey) &&
+      _eq(other.identitySecret, identitySecret) &&
       _eq(other.clientAuth, clientAuth);
 
   @override
