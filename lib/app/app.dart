@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/background/keep_alive.dart';
 import '../core/backup/backup_controller.dart';
 import '../core/session_lock.dart';
+import '../features/auth/controllers/login_controller.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
@@ -16,6 +17,7 @@ class UmbelaApp extends ConsumerWidget {
     // Keeps phone backup alive for the whole app session.
     ref.listen(backupProvider, (_, _) {});
     ref.watch(keepAliveControllerProvider);
+    ref.watch(sessionRenewalProvider);
     return MaterialApp.router(
       title: 'Umbela',
       debugShowCheckedModeBanner: false,

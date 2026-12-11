@@ -46,6 +46,25 @@ class FlakyAuth extends MockAuthRepository {
   }
 }
 
+/// Every unlock gives a new token that lasts [lifetime].
+class ShortSessionAuth extends MockAuthRepository {
+  ShortSessionAuth(this.lifetime);
+  final Duration lifetime;
+  int unlocks = 0;
+
+  @override
+  Future<UnlockResult> unlock({
+    required PairingData server,
+    required Uint8List kek,
+  }) async {
+    unlocks++;
+    return UnlockResult(
+      'token-$unlocks',
+      expiresAt: DateTime.now().add(lifetime),
+    );
+  }
+}
+
 class MemoryVault implements KekVault {
   Map<String, Uint8List>? keks;
   bool? biometric;
@@ -417,8 +436,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Security'), findsOneWidget);
     expect(find.text('juan'), findsOneWidget);
-    expect(find.byKey(const ValueKey('tab-Photos')).hitTestable(), findsNothing);
+    expect(
+      find.byKey(const ValueKey('tab-Photos')).hitTestable(),
+      findsNothing,
+    );
 
+    // The sheet grew: the button may sit below the fold.
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('sheet-remove-profile')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('sheet-remove-profile')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('confirm-remove-profile')));
@@ -707,5 +734,31 @@ void main() {
       'This month',
       'August 2026',
     ]);
+  });
+
+  testWidgets('the session is renewed a minute before the token expires', (
+    tester,
+  ) async {
+    final auth = ShortSessionAuth(const Duration(minutes: 10));
+    final h = await _pumpApp(
+      tester,
+      overrides: [authRepositoryProvider.overrideWithValue(auth)],
+    );
+    await _pair(tester);
+    await _login(tester);
+    expect(h.container.read(sessionTokenProvider), 'token-1');
+    expect(auth.unlocks, 1);
+
+    await tester.pump(const Duration(minutes: 8));
+    expect(auth.unlocks, 1);
+
+    await tester.pump(const Duration(minutes: 1, seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(auth.unlocks, 2);
+    expect(h.container.read(sessionTokenProvider), 'token-2');
+    expect(find.text('Today'), findsOneWidget);
+    // Closing the app stops the next renewal.
+    await tester.pumpWidget(const SizedBox());
+    h.container.dispose();
   });
 }

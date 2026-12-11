@@ -178,7 +178,14 @@ class ConnectAuthRepository implements AuthRepository {
     }
 
     final res = await _client.auth.unlock(auth.UnlockRequest(kek: kek));
-    return UnlockResult(res.sessionToken);
+    return UnlockResult(
+      res.sessionToken,
+      expiresAt: res.expiresAtUnix == 0
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch(
+              res.expiresAtUnix.toInt() * 1000,
+            ),
+    );
   }
 
   @override
@@ -197,6 +204,11 @@ class ConnectAuthRepository implements AuthRepository {
   @override
   Future<void> lock() async {
     await _client.auth.lock(auth.LockRequest());
+  }
+
+  @override
+  Future<void> shutdown() async {
+    await _client.auth.shutdown(auth.ShutdownRequest());
   }
 }
 
@@ -375,6 +387,35 @@ class ConnectPhotoRepository implements PhotoRepository {
   @override
   Future<void> delete(String photoId) async {
     await _client.photos.deletePhoto(pb.DeletePhotoRequest(photoId: photoId));
+  }
+
+  @override
+  Future<List<TrashedPhoto>> trash() async {
+    final res = await _client.photos.listTrash(pb.ListTrashRequest());
+    return [
+      for (final t in res.photos)
+        TrashedPhoto(
+          _photo(t.photo),
+          DateTime.fromMillisecondsSinceEpoch(t.deletedAtUnix.toInt() * 1000),
+        ),
+    ];
+  }
+
+  @override
+  Future<void> restore(String photoId) async {
+    await _client.photos.restorePhoto(pb.RestorePhotoRequest(photoId: photoId));
+  }
+
+  @override
+  Future<void> deletePermanently(String photoId) async {
+    await _client.photos.deletePhotoPermanently(
+      pb.DeletePhotoPermanentlyRequest(photoId: photoId),
+    );
+  }
+
+  @override
+  Future<void> emptyTrash() async {
+    await _client.photos.emptyTrash(pb.EmptyTrashRequest());
   }
 
   @override

@@ -114,7 +114,6 @@ class TimelineController extends AsyncNotifier<TimelineState> {
   final _retry = <int>{};
   final _gate = LifoGate(2);
   Timer? _debounce;
-  Future<void> _lastWrite = Future.value();
   bool _refreshing = false;
 
   @override
@@ -129,21 +128,21 @@ class TimelineController extends AsyncNotifier<TimelineState> {
   }
 
   Future<TimelineState> _build() async {
-    final token = ref.watch(sessionTokenProvider);
+    final unlocked = ref.watch(unlockedProvider);
     // A different profile is a different library: start over.
     ref.watch(activeProfileIdProvider);
     ref.onDispose(() => _debounce?.cancel());
 
     final cached = await ref.read(timelineCacheProvider).read();
-    final fromCache = _fromCache(cached, connecting: token == null);
-    if (token == null) return fromCache;
+    final fromCache = _fromCache(cached, connecting: !unlocked);
+    if (!unlocked) return fromCache;
     if (cached.buckets.isNotEmpty) {
       // Event queue, not microtask: must run after this build's state lands.
       Future(refresh);
       return fromCache;
     }
     final buckets = await ref.read(photoRepositoryProvider).timelineBuckets();
-    _persist(buckets, const []);
+    unawaited(ref.read(timelineCacheProvider).writeBuckets(buckets));
     return TimelineState(buckets: buckets);
   }
 
@@ -190,7 +189,7 @@ class TimelineController extends AsyncNotifier<TimelineState> {
         );
       }
       state = AsyncData(TimelineState(buckets: buckets, months: months));
-      _persist(buckets, _newestLoaded(buckets, months));
+      unawaited(ref.read(timelineCacheProvider).writeBuckets(buckets));
       _scheduleLoad(immediately: true);
     } catch (e, st) {
       if (!ref.mounted) return;
@@ -253,7 +252,20 @@ class TimelineController extends AsyncNotifier<TimelineState> {
       return;
     }
     final repo = ref.read(photoRepositoryProvider);
-    final showProgress = s.month(key).photos.isEmpty;
+    final cache = ref.read(timelineCacheProvider);
+    var showProgress = s.month(key).photos.isEmpty;
+    if (showProgress) {
+      final cached = await cache.readMonth(key);
+      if (!ref.mounted) return;
+      if (cached.length == bucket.count) {
+        _patch(key, (_) => MonthData(photos: cached));
+        return;
+      }
+      if (cached.isNotEmpty) {
+        _patch(key, (m) => m.copyWith(photos: cached));
+        showProgress = false;
+      }
+    }
     final fresh = <Photo>[];
     var cursor = '';
     try {
@@ -272,14 +284,7 @@ class TimelineController extends AsyncNotifier<TimelineState> {
         }
       } while (cursor.isNotEmpty);
       _patch(key, (_) => MonthData(photos: fresh));
-      final now = state.value;
-      if (now != null) {
-        _persist(
-          now.buckets,
-          _newestLoaded(now.buckets, now.months),
-          touched: key,
-        );
-      }
+      unawaited(cache.writeMonth(key, fresh));
     } catch (e) {
       if (!ref.mounted) return;
       _patch(key, (m) => m.copyWith(loading: false, error: e));
@@ -292,37 +297,6 @@ class TimelineController extends AsyncNotifier<TimelineState> {
     state = AsyncData(
       s.copyWith(months: {...s.months, key: change(s.month(key))}),
     );
-  }
-
-  List<Photo> _newestLoaded(
-    List<TimelineBucket> buckets,
-    Map<int, MonthData> months,
-  ) {
-    final out = <Photo>[];
-    for (final b in buckets) {
-      out.addAll(months[b.key]?.photos ?? const []);
-      if (out.length >= TimelineCache.maxPhotos) break;
-    }
-    return out;
-  }
-
-  /// Writes the cache. A month deep in the past ([touched]) is not in it, so
-  /// loading one does not rewrite anything.
-  void _persist(
-    List<TimelineBucket> buckets,
-    List<Photo> photos, {
-    int? touched,
-  }) {
-    if (touched != null) {
-      var before = 0;
-      for (final b in buckets) {
-        if (b.key == touched) break;
-        before += b.count;
-      }
-      if (before >= TimelineCache.maxPhotos) return;
-    }
-    final cache = ref.read(timelineCacheProvider);
-    _lastWrite = _lastWrite.then((_) => cache.write(buckets, photos));
   }
 }
 

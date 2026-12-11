@@ -46,7 +46,9 @@ class PairingData {
   factory PairingData.parse(String raw) {
     final uri = Uri.tryParse(raw.trim());
     if (uri == null || uri.scheme != 'umbela' || uri.host != 'pair') {
-      throw PairingFormatException('This QR code is not from an Umbela server.');
+      throw PairingFormatException(
+        'This QR code is not from an Umbela server.',
+      );
     }
     final q = uri.queryParameters;
     final onion = (q['onion'] ?? '').toLowerCase();

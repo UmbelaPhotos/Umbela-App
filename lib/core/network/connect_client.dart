@@ -24,14 +24,17 @@ class ConnectClientManager {
     required this.tor,
     required String? Function() sessionToken,
     required void Function() onUnauthenticated,
+    bool Function()? sessionExpired,
     void Function(bool reachable)? onReachable,
   }) : _sessionToken = sessionToken,
        _onUnauthenticated = onUnauthenticated,
+       _sessionExpired = sessionExpired,
        _onReachable = onReachable;
 
   final TorProxyService tor;
   final String? Function() _sessionToken;
   final void Function() _onUnauthenticated;
+  final bool Function()? _sessionExpired;
   final void Function(bool reachable)? _onReachable;
   bool _reachable = false;
 
@@ -77,6 +80,7 @@ class ConnectClientManager {
         sessionInterceptor(
           token: _sessionToken,
           onUnauthenticated: _onUnauthenticated,
+          expired: _sessionExpired,
           // First answer from the onion: Tor and the server are both live.
           onSuccess: () {
             if (_reachable) return;

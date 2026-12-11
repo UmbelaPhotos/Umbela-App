@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -101,7 +102,11 @@ class _SecuritySheet extends ConsumerWidget {
             const SizedBox(height: 18),
             const _BackupSection(),
             const SizedBox(height: 18),
+            const _CacheRow(),
+            const SizedBox(height: 18),
             const _ModelsRow(),
+            const SizedBox(height: 18),
+            const _TrashRow(),
             const SizedBox(height: 18),
             PillButton(
               key: const ValueKey('sheet-switch-profile'),
@@ -119,6 +124,16 @@ class _SecuritySheet extends ConsumerWidget {
                 label: 'Delete profile',
                 ghost: true,
                 onPressed: () => _confirmRemove(context, ref, profile),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const ValueKey('sheet-panic'),
+                  style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                  onPressed: () => _confirmPanic(context),
+                  child: const Text('Panic: stop server'),
+                ),
               ),
             ],
           ],
@@ -169,6 +184,44 @@ class _BridgesRow extends ConsumerWidget {
   }
 }
 
+class _CacheRow extends ConsumerWidget {
+  const _CacheRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bytes = ref.watch(cacheSizeProvider).value ?? 0;
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Cache',
+                style: TextStyle(fontSize: 14, color: AppColors.ink),
+              ),
+              Text(
+                '${(bytes / (1 << 20)).toStringAsFixed(1)} MB of photos and '
+                'lists, encrypted on this phone.',
+                key: const ValueKey('sheet-cache-size'),
+                style: const TextStyle(fontSize: 12, color: AppColors.stem),
+              ),
+            ],
+          ),
+        ),
+        TextButton(
+          key: const ValueKey('sheet-cache-clear'),
+          onPressed: () async {
+            await ref.read(appCacheProvider).value?.clear();
+            ref.invalidate(cacheSizeProvider);
+          },
+          child: const Text('Clear'),
+        ),
+      ],
+    );
+  }
+}
+
 class _ModelsRow extends StatelessWidget {
   const _ModelsRow();
 
@@ -203,11 +256,43 @@ class _ModelsRow extends StatelessWidget {
   );
 }
 
+class _TrashRow extends StatelessWidget {
+  const _TrashRow();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      const Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Trash', style: TextStyle(fontSize: 14, color: AppColors.ink)),
+            Text(
+              'Deleted photos you can still restore.',
+              style: TextStyle(fontSize: 12, color: AppColors.stem),
+            ),
+          ],
+        ),
+      ),
+      TextButton(
+        key: const ValueKey('sheet-trash'),
+        onPressed: () {
+          final router = GoRouter.of(context);
+          Navigator.of(context).pop();
+          router.push('/trash');
+        },
+        child: const Text('Open'),
+      ),
+    ],
+  );
+}
+
 class _BackupSection extends ConsumerWidget {
   const _BackupSection();
 
   static String _describe(BackupState b) => switch (b.status) {
-    BackupStatus.off => 'Uploads this phone’s photos, existing and new, on Wi‑Fi only.',
+    BackupStatus.off =>
+      'Uploads this phone’s photos, existing and new, on Wi‑Fi only.',
     BackupStatus.needsPermission => 'Permission to access your photos is missing. Enable it in the phone settings.',
     BackupStatus.waitingForWifi => 'Waiting for a Wi‑Fi network.',
     BackupStatus.waitingForServer => 'Waiting for the server to be ready.',
@@ -298,4 +383,57 @@ Future<void> _confirmRemove(
   if (context.mounted) Navigator.of(context).pop();
   _leaveToLanding(ref);
   await ref.read(securityProvider.notifier).removeProfile(profile.id);
+}
+
+/// Stops the server and sends the user to the phone's home screen.
+Future<void> _confirmPanic(BuildContext context) async {
+  // The container outlives the sheet, which may be closed while Tor answers.
+  final container = ProviderScope.containerOf(context);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Stop the server?'),
+      content: const Text(
+        'The app will stop working until you start the server again from its '
+        'computer, and its cache on this phone is erased.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          key: const ValueKey('confirm-panic'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Stop server'),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  try {
+    await container.read(authRepositoryProvider).shutdown();
+  } catch (_) {
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => const AlertDialog(
+        content: Text('Could not stop the server. It may still be running.'),
+      ),
+    );
+    return;
+  }
+  // Whatever the cache holds stays unreadable once its key is gone.
+  final active = container.read(activeProfileIdProvider);
+  if (active != null) {
+    try {
+      await container.read(securityProvider.notifier).eraseCache(active);
+    } catch (_) {}
+  }
+  container.read(holdUnlockProvider.notifier).set(true);
+  container.read(sessionTokenProvider.notifier).clear();
+  container.read(pendingUnlockProvider.notifier).set(false);
+  container.read(securityProvider.notifier).wipeKeks();
+  if (!useMock) container.read(connectClientProvider).close();
+  await SystemNavigator.pop();
 }

@@ -1,3 +1,5 @@
+import 'package:connectrpc/connect.dart' show Code, ConnectException;
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -176,11 +178,13 @@ void main() {
 
   ConnectClientManager manager(
     String? Function() token,
-    void Function() onUnauth,
-  ) => ConnectClientManager(
+    void Function() onUnauth, {
+    bool Function()? expired,
+  }) => ConnectClientManager(
     tor: ExternalSocksProxyService(port: proxy.port),
     sessionToken: token,
     onUnauthenticated: onUnauth,
+    sessionExpired: expired,
   );
 
   test(
@@ -216,6 +220,47 @@ void main() {
       client.close();
     },
   );
+
+  test('an expired token is not sent: the app already knows', () async {
+    var unauth = 0;
+    var expired = false;
+    final client = manager(
+      () => 'tok-1',
+      () => unauth++,
+      expired: () => expired,
+    );
+    final repo = ConnectAuthRepository(client);
+    await repo.unlock(
+      server: pairing,
+      kek: Uint8List.fromList(List.filled(32, 9)),
+    );
+
+    await client.photos.listAlbums(pb.ListAlbumsRequest());
+    expect(seenAuth.containsKey('/umbela.v1.PhotoService/ListAlbums'), isTrue);
+
+    seenAuth.clear();
+    expired = true;
+    await expectLater(
+      client.photos.listAlbums(pb.ListAlbumsRequest()),
+      throwsA(
+        isA<ConnectException>().having(
+          (e) => e.code,
+          'code',
+          Code.unauthenticated,
+        ),
+      ),
+    );
+    expect(unauth, 1);
+    expect(seenAuth.containsKey('/umbela.v1.PhotoService/ListAlbums'), isFalse);
+
+    // Unlocking is how the session comes back: it is never held up.
+    await repo.unlock(
+      server: pairing,
+      kek: Uint8List.fromList(List.filled(32, 9)),
+    );
+    expect(unlockCalls, 2);
+    client.close();
+  });
 
   test('an impostor server never receives the KEK', () async {
     serverSecret = Uint8List(32); // not the secret in the QR

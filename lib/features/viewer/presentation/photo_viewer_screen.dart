@@ -547,10 +547,10 @@ Future<void> deletePhotoFlow(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.r28),
       ),
-      title: const Text('Delete this photo?'),
+      title: const Text('Move this photo to the trash?'),
       content: const Text(
-        'It is removed from the server, along with its thumbnail and albums. '
-        'This cannot be undone.',
+        'It disappears from your library but stays on the server, so you can '
+        'restore it from the trash.',
       ),
       actions: [
         TextButton(
@@ -575,13 +575,18 @@ Future<void> deletePhotoFlow(
     _toastMsg(messenger, 'Could not delete the photo');
     return;
   }
-  // Everything that lists photos must forget this one.
+  refreshPhotoLists(ref);
+  ref.invalidate(trashProvider);
+  if (context.mounted) context.pop();
+}
+
+/// Everything that lists photos asks again after one is deleted or restored.
+void refreshPhotoLists(WidgetRef ref) {
   ref.invalidate(albumsProvider);
   ref.invalidate(albumPhotosProvider);
   ref.invalidate(peopleProvider);
   ref.invalidate(personDetailsProvider);
   unawaited(ref.read(timelineProvider.notifier).refresh());
-  if (context.mounted) context.pop();
 }
 
 /// Photo menu: add to an album and delete work; edit is not there yet.
@@ -611,15 +616,15 @@ class _MoreMenu extends ConsumerWidget {
         ),
         PopupMenuItem(
           value: 'album',
-          child: _MenuRow(
-            AppIcons.folderHeart,
-            'Add to album',
-            AppColors.ink,
-          ),
+          child: _MenuRow(AppIcons.folderHeart, 'Add to album', AppColors.ink),
         ),
         PopupMenuItem(
           value: 'delete',
-          child: _MenuRow(AppIcons.trash, 'Delete', AppColors.destructive),
+          child: _MenuRow(
+            AppIcons.trash,
+            'Move to trash',
+            AppColors.destructive,
+          ),
         ),
       ],
       child: Container(

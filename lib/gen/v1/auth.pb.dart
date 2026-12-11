@@ -469,12 +469,94 @@ class LockResponse extends $pb.GeneratedMessage {
   void clearSuccess() => $_clearField(1);
 }
 
+class ShutdownRequest extends $pb.GeneratedMessage {
+  factory ShutdownRequest() => ShutdownRequest._();
+
+  ShutdownRequest._();
+
+  factory ShutdownRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ShutdownRequest()..mergeFromBuffer(data, registry);
+  factory ShutdownRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ShutdownRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ShutdownRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: ShutdownRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ShutdownRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ShutdownRequest copyWith(void Function(ShutdownRequest) updates) =>
+      super.copyWith((message) => updates(message as ShutdownRequest))
+          as ShutdownRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ShutdownRequest() / ShutdownRequest.new instead')
+  static ShutdownRequest create() => ShutdownRequest._();
+  static $pb.GeneratedMessage $_createMessage() => ShutdownRequest._();
+  @$core.override
+  ShutdownRequest createEmptyInstance() => ShutdownRequest._();
+  @$core.pragma('dart2js:noInline')
+  static ShutdownRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<ShutdownRequest>(
+          ShutdownRequest.$_createMessage);
+  static ShutdownRequest? _defaultInstance;
+}
+
+class ShutdownResponse extends $pb.GeneratedMessage {
+  factory ShutdownResponse() => ShutdownResponse._();
+
+  ShutdownResponse._();
+
+  factory ShutdownResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ShutdownResponse()..mergeFromBuffer(data, registry);
+  factory ShutdownResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ShutdownResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ShutdownResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: ShutdownResponse.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ShutdownResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ShutdownResponse copyWith(void Function(ShutdownResponse) updates) =>
+      super.copyWith((message) => updates(message as ShutdownResponse))
+          as ShutdownResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ShutdownResponse() / ShutdownResponse.new instead')
+  static ShutdownResponse create() => ShutdownResponse._();
+  static $pb.GeneratedMessage $_createMessage() => ShutdownResponse._();
+  @$core.override
+  ShutdownResponse createEmptyInstance() => ShutdownResponse._();
+  @$core.pragma('dart2js:noInline')
+  static ShutdownResponse getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<ShutdownResponse>(
+          ShutdownResponse.$_createMessage);
+  static ShutdownResponse? _defaultInstance;
+}
+
 class AuthServiceApi {
   final $pb.RpcClient _client;
 
   AuthServiceApi(this._client);
 
-  /// Prueba la posesión de la clave Ed25519 del servidor (QR)[cite: 11]
+  /// Prueba la posesión del secreto del servidor (QR)[cite: 11]
   $async.Future<IdentifyResponse> identify(
           $pb.ClientContext? ctx, IdentifyRequest request) =>
       _client.invoke<IdentifyResponse>(
@@ -497,6 +579,12 @@ class AuthServiceApi {
           $pb.ClientContext? ctx, LockRequest request) =>
       _client.invoke<LockResponse>(
           ctx, 'AuthService', 'Lock', request, LockResponse());
+
+  /// Botón de pánico: apaga el servidor
+  $async.Future<ShutdownResponse> shutdown(
+          $pb.ClientContext? ctx, ShutdownRequest request) =>
+      _client.invoke<ShutdownResponse>(
+          ctx, 'AuthService', 'Shutdown', request, ShutdownResponse());
 }
 
 const $core.bool _omitFieldNames =

@@ -129,7 +129,8 @@ class FlutterKekVault implements KekVault {
       requireBiometricsPerOperation: true,
       storageNamespace: 'umbela_kek_bio',
       biometricPromptTitle: 'Unlock Umbela',
-      biometricPromptSubtitle: 'Confirm your identity to open your photo library',
+      biometricPromptSubtitle:
+          'Confirm your identity to open your photo library',
     ),
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.passcode,

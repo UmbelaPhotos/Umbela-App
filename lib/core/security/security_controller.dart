@@ -1,10 +1,12 @@
+import 'dart:async';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
 import '../storage/secure_storage.dart';
-import '../storage/timeline_cache.dart';
+import '../storage/encrypted_cache.dart';
 import 'pairing.dart';
 import 'profile.dart';
 
@@ -136,10 +138,16 @@ class SecurityController extends AsyncNotifier<SecurityState> {
 
   // --- KEKs -------------------------------------------------------------
 
+  Future<Map<String, Uint8List>>? _loading;
+
   /// Reads the vault once per session (this is the biometric prompt).
-  Future<Map<String, Uint8List>> _loaded() async {
+  Future<Map<String, Uint8List>> _loaded() {
     final cached = _keks;
-    if (cached != null) return cached;
+    if (cached != null) return Future.value(cached);
+    return _loading ??= _read().whenComplete(() => _loading = null);
+  }
+
+  Future<Map<String, Uint8List>> _read() async {
     // Nothing saved yet: nothing to read, so no biometric prompt either.
     if (!_s.profiles.any((p) => p.kekStored)) return _keks = {};
     final read =
@@ -188,6 +196,34 @@ class SecurityController extends AsyncNotifier<SecurityState> {
     return kek == null ? null : Uint8List.fromList(kek);
   }
 
+  static String _cacheId(String id) => 'cache:$id';
+
+  /// The key of [id]'s encrypted cache, made the first time. It lives with the
+  /// KEKs, so it has the same protection: null while the app is locked with
+  /// biometrics, and each biometric prompt opens it too.
+  Future<Uint8List?> cacheKey(String id) async {
+    if (_keks == null && _s.biometric) return null;
+    final keks = await _loaded();
+    var key = keks[_cacheId(id)];
+    if (key == null) {
+      final random = Random.secure();
+      key = keks[_cacheId(id)] = Uint8List.fromList(
+        List.generate(32, (_) => random.nextInt(256)),
+      );
+      await _flush();
+    }
+    return Uint8List.fromList(key);
+  }
+
+  /// Destroys [id]'s cache and its key: what it held can never be read again.
+  Future<void> eraseCache(String id) async {
+    await AppCache.delete(id);
+    final keks = _keks;
+    if (keks == null) return;
+    keks.remove(_cacheId(id))?.fillRange(0, 32, 0);
+    await _flush();
+  }
+
   /// Moves every stored KEK between biometric and plain storage.
   Future<void> setBiometric(bool value) async {
     if (value == _s.biometric) return;
@@ -219,7 +255,7 @@ class SecurityController extends AsyncNotifier<SecurityState> {
     _keks = null;
   }
 
-  /// Removes a profile from the phone: its KEK, its cached timeline, its Tor key,
+  /// Removes a profile from the phone: its KEK, its cache, its Tor key,
   /// its row.
   Future<void> removeProfile(String id) async {
     final profile = _s.profiles.where((p) => p.id == id).firstOrNull;
@@ -227,9 +263,10 @@ class SecurityController extends AsyncNotifier<SecurityState> {
     if (profile.kekStored) {
       final keks = await _loaded();
       keks.remove(id)?.fillRange(0, 32, 0);
+      keks.remove(_cacheId(id))?.fillRange(0, 32, 0);
       await _flush();
     }
-    await TimelineCache(profileId: id).clear();
+    unawaited(AppCache.delete(id));
     final left = _s.profiles.where((p) => p.id != id).toList();
     // Another profile may be paired with the same server.
     final onion = profile.pairing.onion;

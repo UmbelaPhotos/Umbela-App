@@ -29,6 +29,8 @@ abstract class AuthServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $0.GetStatusRequest request);
   $async.Future<$0.LockResponse> lock(
       $pb.ServerContext ctx, $0.LockRequest request);
+  $async.Future<$0.ShutdownResponse> shutdown(
+      $pb.ServerContext ctx, $0.ShutdownRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
@@ -40,6 +42,8 @@ abstract class AuthServiceBase extends $pb.GeneratedService {
         return $0.GetStatusRequest();
       case 'Lock':
         return $0.LockRequest();
+      case 'Shutdown':
+        return $0.ShutdownRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -56,6 +60,8 @@ abstract class AuthServiceBase extends $pb.GeneratedService {
         return getStatus(ctx, request as $0.GetStatusRequest);
       case 'Lock':
         return lock(ctx, request as $0.LockRequest);
+      case 'Shutdown':
+        return shutdown(ctx, request as $0.ShutdownRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }

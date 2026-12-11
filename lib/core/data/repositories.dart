@@ -30,7 +30,17 @@ abstract class PhotoRepository {
 
   /// Flips the favorite flag and returns the new value.
   Future<bool> toggleFavorite(String photoId);
+
+  /// Sends the photo to the trash; it can be restored from there.
   Future<void> delete(String photoId);
+
+  /// The photos in the trash, the most recently deleted first.
+  Future<List<TrashedPhoto>> trash();
+  Future<void> restore(String photoId);
+
+  /// Erases a photo that is in the trash for good.
+  Future<void> deletePermanently(String photoId);
+  Future<void> emptyTrash();
   Future<void> addToAlbum(String photoId, String albumId);
 }
 
@@ -96,8 +106,9 @@ class VaultStatus {
 }
 
 class UnlockResult {
-  const UnlockResult(this.sessionToken);
+  const UnlockResult(this.sessionToken, {this.expiresAt});
   final String sessionToken;
+  final DateTime? expiresAt;
 }
 
 abstract class AuthRepository {
@@ -112,4 +123,7 @@ abstract class AuthRepository {
 
   /// Locks the vault right away; the server drops the session token and KEK.
   Future<void> lock();
+
+  /// Stops the server process; only starting it again on its machine undoes it.
+  Future<void> shutdown();
 }

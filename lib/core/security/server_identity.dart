@@ -14,11 +14,10 @@ bool verifyServerIdentity({
   required Uint8List certHash,
   required Uint8List proof,
 }) {
-  final expected = Hmac(sha256, secret).convert([
-    ...utf8.encode(identifyContext),
-    ...nonce,
-    ...certHash,
-  ]);
+  final expected = Hmac(
+    sha256,
+    secret,
+  ).convert([...utf8.encode(identifyContext), ...nonce, ...certHash]);
   // Digest compares in constant time.
   return expected == Digest(proof);
 }

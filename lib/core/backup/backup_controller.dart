@@ -72,8 +72,9 @@ class BackupController extends Notifier<BackupState> {
     _data = const BackupData();
     ref.onDispose(_stopWatching);
     // Unlocking (and relocking) is the cue to start (or stop).
-    ref.listen(sessionTokenProvider, (_, token) {
-      if (token != null) unawaited(sync());
+    // A renewed token is not a new unlock, so only the change matters.
+    ref.listen(unlockedProvider, (_, unlocked) {
+      if (unlocked) unawaited(sync());
     });
     if (profile != null) unawaited(_load(profile));
     return const BackupState();

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:connectrpc/connect.dart';
@@ -190,6 +191,13 @@ class LoginController extends AsyncNotifier<void> {
       }
       await onAuthorized?.call();
       // Setting the token lets the router in.
+      // A phone clock ahead of the server's would make a fresh token look
+      // expired: then only the server's answer counts.
+      final expiresAt = res.expiresAt;
+      final known =
+          expiresAt != null &&
+          expiresAt.isAfter(DateTime.now().add(const Duration(minutes: 2)));
+      ref.read(sessionExpiryProvider.notifier).set(known ? expiresAt : null);
       ref.read(sessionTokenProvider.notifier).set(res.sessionToken);
       ref.read(pendingUnlockProvider.notifier).set(false);
       ref.read(holdUnlockProvider.notifier).set(false);
@@ -213,3 +221,27 @@ class LoginController extends AsyncNotifier<void> {
 final loginControllerProvider = AsyncNotifierProvider<LoginController, void>(
   LoginController.new,
 );
+
+/// Unlocks again with the stored KEK a minute before the token expires, and
+/// when the server refuses it, so the user never leaves the screen they are on.
+final sessionRenewalProvider = Provider<void>((ref) {
+  Timer? timer;
+
+  void renew() {
+    if (ref.read(loginControllerProvider).isLoading) return;
+    unawaited(ref.read(loginControllerProvider.notifier).unlockStored());
+  }
+
+  void schedule() {
+    timer?.cancel();
+    final expiry = ref.read(sessionExpiryProvider);
+    if (expiry == null || ref.read(sessionTokenProvider) == null) return;
+    final wait = expiry.difference(DateTime.now()) - const Duration(minutes: 1);
+    timer = Timer(wait.isNegative ? Duration.zero : wait, renew);
+  }
+
+  ref.listen(sessionTokenProvider, (_, _) => schedule());
+  ref.listen(sessionExpiryProvider, (_, _) => schedule());
+  ref.listen(sessionExpiredProvider, (_, _) => renew());
+  ref.onDispose(() => timer?.cancel());
+});

@@ -4,10 +4,11 @@
 //
 
 import "package:connectrpc/connect.dart" as connect;
+
 import "photo.pb.dart" as v1photo;
 import "photo.connect.spec.dart" as specs;
 
-extension type PhotoServiceClient (connect.Transport _transport) {
+extension type PhotoServiceClient(connect.Transport _transport) {
   Future<v1photo.GetTimelineResponse> getTimeline(
     v1photo.GetTimelineRequest input, {
     connect.Headers? headers,
@@ -130,6 +131,7 @@ extension type PhotoServiceClient (connect.Transport _transport) {
     );
   }
 
+  /// Sends the photo to the trash; nothing is erased.
   Future<v1photo.DeletePhotoResponse> deletePhoto(
     v1photo.DeletePhotoRequest input, {
     connect.Headers? headers,
@@ -139,6 +141,75 @@ extension type PhotoServiceClient (connect.Transport _transport) {
   }) {
     return connect.Client(_transport).unary(
       specs.PhotoService.deletePhoto,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  Future<v1photo.ListTrashResponse> listTrash(
+    v1photo.ListTrashRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.PhotoService.listTrash,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  Future<v1photo.RestorePhotoResponse> restorePhoto(
+    v1photo.RestorePhotoRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.PhotoService.restorePhoto,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  /// Erases a photo that is in the trash for good.
+  Future<v1photo.DeletePhotoPermanentlyResponse> deletePhotoPermanently(
+    v1photo.DeletePhotoPermanentlyRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.PhotoService.deletePhotoPermanently,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  Future<v1photo.EmptyTrashResponse> emptyTrash(
+    v1photo.EmptyTrashRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.PhotoService.emptyTrash,
       input,
       signal: signal,
       headers: headers,

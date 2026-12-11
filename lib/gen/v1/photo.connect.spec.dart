@@ -4,6 +4,7 @@
 //
 
 import "package:connectrpc/connect.dart" as connect;
+
 import "photo.pb.dart" as v1photo;
 
 abstract final class PhotoService {
@@ -62,11 +63,41 @@ abstract final class PhotoService {
     v1photo.ToggleFavoriteResponse.new,
   );
 
+  /// Sends the photo to the trash; nothing is erased.
   static const deletePhoto = connect.Spec(
     '/$name/DeletePhoto',
     connect.StreamType.unary,
     v1photo.DeletePhotoRequest.new,
     v1photo.DeletePhotoResponse.new,
+  );
+
+  static const listTrash = connect.Spec(
+    '/$name/ListTrash',
+    connect.StreamType.unary,
+    v1photo.ListTrashRequest.new,
+    v1photo.ListTrashResponse.new,
+  );
+
+  static const restorePhoto = connect.Spec(
+    '/$name/RestorePhoto',
+    connect.StreamType.unary,
+    v1photo.RestorePhotoRequest.new,
+    v1photo.RestorePhotoResponse.new,
+  );
+
+  /// Erases a photo that is in the trash for good.
+  static const deletePhotoPermanently = connect.Spec(
+    '/$name/DeletePhotoPermanently',
+    connect.StreamType.unary,
+    v1photo.DeletePhotoPermanentlyRequest.new,
+    v1photo.DeletePhotoPermanentlyResponse.new,
+  );
+
+  static const emptyTrash = connect.Spec(
+    '/$name/EmptyTrash',
+    connect.StreamType.unary,
+    v1photo.EmptyTrashRequest.new,
+    v1photo.EmptyTrashResponse.new,
   );
 
   static const addPhotoToAlbum = connect.Spec(

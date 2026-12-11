@@ -1744,6 +1744,512 @@ class DeletePhotoResponse extends $pb.GeneratedMessage {
   void clearSuccess() => $_clearField(1);
 }
 
+class TrashedPhoto extends $pb.GeneratedMessage {
+  factory TrashedPhoto({
+    PhotoSummary? photo,
+    $fixnum.Int64? deletedAtUnix,
+  }) {
+    final result = TrashedPhoto._();
+    if (photo != null) result.photo = photo;
+    if (deletedAtUnix != null) result.deletedAtUnix = deletedAtUnix;
+    return result;
+  }
+
+  TrashedPhoto._();
+
+  factory TrashedPhoto.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      TrashedPhoto()..mergeFromBuffer(data, registry);
+  factory TrashedPhoto.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      TrashedPhoto()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'TrashedPhoto',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: TrashedPhoto.$_createMessage)
+    ..aOM<PhotoSummary>(1, _omitFieldNames ? '' : 'photo',
+        subBuilder: PhotoSummary.$_createMessage)
+    ..aInt64(2, _omitFieldNames ? '' : 'deletedAtUnix')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TrashedPhoto clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TrashedPhoto copyWith(void Function(TrashedPhoto) updates) =>
+      super.copyWith((message) => updates(message as TrashedPhoto))
+          as TrashedPhoto;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use TrashedPhoto() / TrashedPhoto.new instead')
+  static TrashedPhoto create() => TrashedPhoto._();
+  static $pb.GeneratedMessage $_createMessage() => TrashedPhoto._();
+  @$core.override
+  TrashedPhoto createEmptyInstance() => TrashedPhoto._();
+  @$core.pragma('dart2js:noInline')
+  static TrashedPhoto getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<TrashedPhoto>(
+          TrashedPhoto.$_createMessage);
+  static TrashedPhoto? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  PhotoSummary get photo => $_getN(0);
+  @$pb.TagNumber(1)
+  set photo(PhotoSummary value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPhoto() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPhoto() => $_clearField(1);
+  @$pb.TagNumber(1)
+  PhotoSummary ensurePhoto() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get deletedAtUnix => $_getI64(1);
+  @$pb.TagNumber(2)
+  set deletedAtUnix($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasDeletedAtUnix() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearDeletedAtUnix() => $_clearField(2);
+}
+
+class ListTrashRequest extends $pb.GeneratedMessage {
+  factory ListTrashRequest() => ListTrashRequest._();
+
+  ListTrashRequest._();
+
+  factory ListTrashRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListTrashRequest()..mergeFromBuffer(data, registry);
+  factory ListTrashRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListTrashRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListTrashRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: ListTrashRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListTrashRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListTrashRequest copyWith(void Function(ListTrashRequest) updates) =>
+      super.copyWith((message) => updates(message as ListTrashRequest))
+          as ListTrashRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ListTrashRequest() / ListTrashRequest.new instead')
+  static ListTrashRequest create() => ListTrashRequest._();
+  static $pb.GeneratedMessage $_createMessage() => ListTrashRequest._();
+  @$core.override
+  ListTrashRequest createEmptyInstance() => ListTrashRequest._();
+  @$core.pragma('dart2js:noInline')
+  static ListTrashRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<ListTrashRequest>(
+          ListTrashRequest.$_createMessage);
+  static ListTrashRequest? _defaultInstance;
+}
+
+class ListTrashResponse extends $pb.GeneratedMessage {
+  factory ListTrashResponse({
+    $core.Iterable<TrashedPhoto>? photos,
+  }) {
+    final result = ListTrashResponse._();
+    if (photos != null) result.photos.addAll(photos);
+    return result;
+  }
+
+  ListTrashResponse._();
+
+  factory ListTrashResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListTrashResponse()..mergeFromBuffer(data, registry);
+  factory ListTrashResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ListTrashResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListTrashResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: ListTrashResponse.$_createMessage)
+    ..pPM<TrashedPhoto>(1, _omitFieldNames ? '' : 'photos',
+        subBuilder: TrashedPhoto.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListTrashResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListTrashResponse copyWith(void Function(ListTrashResponse) updates) =>
+      super.copyWith((message) => updates(message as ListTrashResponse))
+          as ListTrashResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ListTrashResponse() / ListTrashResponse.new instead')
+  static ListTrashResponse create() => ListTrashResponse._();
+  static $pb.GeneratedMessage $_createMessage() => ListTrashResponse._();
+  @$core.override
+  ListTrashResponse createEmptyInstance() => ListTrashResponse._();
+  @$core.pragma('dart2js:noInline')
+  static ListTrashResponse getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<ListTrashResponse>(
+          ListTrashResponse.$_createMessage);
+  static ListTrashResponse? _defaultInstance;
+
+  /// Most recently deleted first.
+  @$pb.TagNumber(1)
+  $pb.PbList<TrashedPhoto> get photos => $_getList(0);
+}
+
+class RestorePhotoRequest extends $pb.GeneratedMessage {
+  factory RestorePhotoRequest({
+    $core.String? photoId,
+  }) {
+    final result = RestorePhotoRequest._();
+    if (photoId != null) result.photoId = photoId;
+    return result;
+  }
+
+  RestorePhotoRequest._();
+
+  factory RestorePhotoRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RestorePhotoRequest()..mergeFromBuffer(data, registry);
+  factory RestorePhotoRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RestorePhotoRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RestorePhotoRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: RestorePhotoRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'photoId')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RestorePhotoRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RestorePhotoRequest copyWith(void Function(RestorePhotoRequest) updates) =>
+      super.copyWith((message) => updates(message as RestorePhotoRequest))
+          as RestorePhotoRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use RestorePhotoRequest() / RestorePhotoRequest.new instead')
+  static RestorePhotoRequest create() => RestorePhotoRequest._();
+  static $pb.GeneratedMessage $_createMessage() => RestorePhotoRequest._();
+  @$core.override
+  RestorePhotoRequest createEmptyInstance() => RestorePhotoRequest._();
+  @$core.pragma('dart2js:noInline')
+  static RestorePhotoRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RestorePhotoRequest>(
+          RestorePhotoRequest.$_createMessage);
+  static RestorePhotoRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get photoId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set photoId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPhotoId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPhotoId() => $_clearField(1);
+}
+
+class RestorePhotoResponse extends $pb.GeneratedMessage {
+  factory RestorePhotoResponse({
+    $core.bool? success,
+  }) {
+    final result = RestorePhotoResponse._();
+    if (success != null) result.success = success;
+    return result;
+  }
+
+  RestorePhotoResponse._();
+
+  factory RestorePhotoResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RestorePhotoResponse()..mergeFromBuffer(data, registry);
+  factory RestorePhotoResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RestorePhotoResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RestorePhotoResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: RestorePhotoResponse.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'success')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RestorePhotoResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RestorePhotoResponse copyWith(void Function(RestorePhotoResponse) updates) =>
+      super.copyWith((message) => updates(message as RestorePhotoResponse))
+          as RestorePhotoResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use RestorePhotoResponse() / RestorePhotoResponse.new instead')
+  static RestorePhotoResponse create() => RestorePhotoResponse._();
+  static $pb.GeneratedMessage $_createMessage() => RestorePhotoResponse._();
+  @$core.override
+  RestorePhotoResponse createEmptyInstance() => RestorePhotoResponse._();
+  @$core.pragma('dart2js:noInline')
+  static RestorePhotoResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RestorePhotoResponse>(
+          RestorePhotoResponse.$_createMessage);
+  static RestorePhotoResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get success => $_getBF(0);
+  @$pb.TagNumber(1)
+  set success($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSuccess() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSuccess() => $_clearField(1);
+}
+
+class DeletePhotoPermanentlyRequest extends $pb.GeneratedMessage {
+  factory DeletePhotoPermanentlyRequest({
+    $core.String? photoId,
+  }) {
+    final result = DeletePhotoPermanentlyRequest._();
+    if (photoId != null) result.photoId = photoId;
+    return result;
+  }
+
+  DeletePhotoPermanentlyRequest._();
+
+  factory DeletePhotoPermanentlyRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeletePhotoPermanentlyRequest()..mergeFromBuffer(data, registry);
+  factory DeletePhotoPermanentlyRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeletePhotoPermanentlyRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeletePhotoPermanentlyRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: DeletePhotoPermanentlyRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'photoId')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeletePhotoPermanentlyRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeletePhotoPermanentlyRequest copyWith(
+          void Function(DeletePhotoPermanentlyRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as DeletePhotoPermanentlyRequest))
+          as DeletePhotoPermanentlyRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use DeletePhotoPermanentlyRequest() / DeletePhotoPermanentlyRequest.new instead')
+  static DeletePhotoPermanentlyRequest create() =>
+      DeletePhotoPermanentlyRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      DeletePhotoPermanentlyRequest._();
+  @$core.override
+  DeletePhotoPermanentlyRequest createEmptyInstance() =>
+      DeletePhotoPermanentlyRequest._();
+  @$core.pragma('dart2js:noInline')
+  static DeletePhotoPermanentlyRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeletePhotoPermanentlyRequest>(
+          DeletePhotoPermanentlyRequest.$_createMessage);
+  static DeletePhotoPermanentlyRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get photoId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set photoId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPhotoId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPhotoId() => $_clearField(1);
+}
+
+class DeletePhotoPermanentlyResponse extends $pb.GeneratedMessage {
+  factory DeletePhotoPermanentlyResponse({
+    $core.bool? success,
+  }) {
+    final result = DeletePhotoPermanentlyResponse._();
+    if (success != null) result.success = success;
+    return result;
+  }
+
+  DeletePhotoPermanentlyResponse._();
+
+  factory DeletePhotoPermanentlyResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeletePhotoPermanentlyResponse()..mergeFromBuffer(data, registry);
+  factory DeletePhotoPermanentlyResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DeletePhotoPermanentlyResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DeletePhotoPermanentlyResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: DeletePhotoPermanentlyResponse.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'success')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeletePhotoPermanentlyResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DeletePhotoPermanentlyResponse copyWith(
+          void Function(DeletePhotoPermanentlyResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as DeletePhotoPermanentlyResponse))
+          as DeletePhotoPermanentlyResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use DeletePhotoPermanentlyResponse() / DeletePhotoPermanentlyResponse.new instead')
+  static DeletePhotoPermanentlyResponse create() =>
+      DeletePhotoPermanentlyResponse._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      DeletePhotoPermanentlyResponse._();
+  @$core.override
+  DeletePhotoPermanentlyResponse createEmptyInstance() =>
+      DeletePhotoPermanentlyResponse._();
+  @$core.pragma('dart2js:noInline')
+  static DeletePhotoPermanentlyResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DeletePhotoPermanentlyResponse>(
+          DeletePhotoPermanentlyResponse.$_createMessage);
+  static DeletePhotoPermanentlyResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get success => $_getBF(0);
+  @$pb.TagNumber(1)
+  set success($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSuccess() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSuccess() => $_clearField(1);
+}
+
+class EmptyTrashRequest extends $pb.GeneratedMessage {
+  factory EmptyTrashRequest() => EmptyTrashRequest._();
+
+  EmptyTrashRequest._();
+
+  factory EmptyTrashRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      EmptyTrashRequest()..mergeFromBuffer(data, registry);
+  factory EmptyTrashRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      EmptyTrashRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'EmptyTrashRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: EmptyTrashRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EmptyTrashRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EmptyTrashRequest copyWith(void Function(EmptyTrashRequest) updates) =>
+      super.copyWith((message) => updates(message as EmptyTrashRequest))
+          as EmptyTrashRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use EmptyTrashRequest() / EmptyTrashRequest.new instead')
+  static EmptyTrashRequest create() => EmptyTrashRequest._();
+  static $pb.GeneratedMessage $_createMessage() => EmptyTrashRequest._();
+  @$core.override
+  EmptyTrashRequest createEmptyInstance() => EmptyTrashRequest._();
+  @$core.pragma('dart2js:noInline')
+  static EmptyTrashRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<EmptyTrashRequest>(
+          EmptyTrashRequest.$_createMessage);
+  static EmptyTrashRequest? _defaultInstance;
+}
+
+class EmptyTrashResponse extends $pb.GeneratedMessage {
+  factory EmptyTrashResponse({
+    $core.int? deleted,
+  }) {
+    final result = EmptyTrashResponse._();
+    if (deleted != null) result.deleted = deleted;
+    return result;
+  }
+
+  EmptyTrashResponse._();
+
+  factory EmptyTrashResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      EmptyTrashResponse()..mergeFromBuffer(data, registry);
+  factory EmptyTrashResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      EmptyTrashResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'EmptyTrashResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: EmptyTrashResponse.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'deleted')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EmptyTrashResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EmptyTrashResponse copyWith(void Function(EmptyTrashResponse) updates) =>
+      super.copyWith((message) => updates(message as EmptyTrashResponse))
+          as EmptyTrashResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use EmptyTrashResponse() / EmptyTrashResponse.new instead')
+  static EmptyTrashResponse create() => EmptyTrashResponse._();
+  static $pb.GeneratedMessage $_createMessage() => EmptyTrashResponse._();
+  @$core.override
+  EmptyTrashResponse createEmptyInstance() => EmptyTrashResponse._();
+  @$core.pragma('dart2js:noInline')
+  static EmptyTrashResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<EmptyTrashResponse>(
+          EmptyTrashResponse.$_createMessage);
+  static EmptyTrashResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get deleted => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set deleted($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasDeleted() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearDeleted() => $_clearField(1);
+}
+
 class AddPhotoToAlbumRequest extends $pb.GeneratedMessage {
   factory AddPhotoToAlbumRequest({
     $core.String? photoId,
@@ -3963,10 +4469,30 @@ class PhotoServiceApi {
           $pb.ClientContext? ctx, ToggleFavoriteRequest request) =>
       _client.invoke<ToggleFavoriteResponse>(ctx, 'PhotoService',
           'ToggleFavorite', request, ToggleFavoriteResponse());
+
+  /// Sends the photo to the trash; nothing is erased.
   $async.Future<DeletePhotoResponse> deletePhoto(
           $pb.ClientContext? ctx, DeletePhotoRequest request) =>
       _client.invoke<DeletePhotoResponse>(
           ctx, 'PhotoService', 'DeletePhoto', request, DeletePhotoResponse());
+  $async.Future<ListTrashResponse> listTrash(
+          $pb.ClientContext? ctx, ListTrashRequest request) =>
+      _client.invoke<ListTrashResponse>(
+          ctx, 'PhotoService', 'ListTrash', request, ListTrashResponse());
+  $async.Future<RestorePhotoResponse> restorePhoto(
+          $pb.ClientContext? ctx, RestorePhotoRequest request) =>
+      _client.invoke<RestorePhotoResponse>(
+          ctx, 'PhotoService', 'RestorePhoto', request, RestorePhotoResponse());
+
+  /// Erases a photo that is in the trash for good.
+  $async.Future<DeletePhotoPermanentlyResponse> deletePhotoPermanently(
+          $pb.ClientContext? ctx, DeletePhotoPermanentlyRequest request) =>
+      _client.invoke<DeletePhotoPermanentlyResponse>(ctx, 'PhotoService',
+          'DeletePhotoPermanently', request, DeletePhotoPermanentlyResponse());
+  $async.Future<EmptyTrashResponse> emptyTrash(
+          $pb.ClientContext? ctx, EmptyTrashRequest request) =>
+      _client.invoke<EmptyTrashResponse>(
+          ctx, 'PhotoService', 'EmptyTrash', request, EmptyTrashResponse());
   $async.Future<AddPhotoToAlbumResponse> addPhotoToAlbum(
           $pb.ClientContext? ctx, AddPhotoToAlbumRequest request) =>
       _client.invoke<AddPhotoToAlbumResponse>(ctx, 'PhotoService',

@@ -407,6 +407,132 @@ final $typed_data.Uint8List deletePhotoResponseDescriptor =
     $convert.base64Decode(
         'ChNEZWxldGVQaG90b1Jlc3BvbnNlEhgKB3N1Y2Nlc3MYASABKAhSB3N1Y2Nlc3M=');
 
+@$core.Deprecated('Use trashedPhotoDescriptor instead')
+const TrashedPhoto$json = {
+  '1': 'TrashedPhoto',
+  '2': [
+    {
+      '1': 'photo',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.umbela.v1.PhotoSummary',
+      '10': 'photo'
+    },
+    {'1': 'deleted_at_unix', '3': 2, '4': 1, '5': 3, '10': 'deletedAtUnix'},
+  ],
+};
+
+/// Descriptor for `TrashedPhoto`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List trashedPhotoDescriptor = $convert.base64Decode(
+    'CgxUcmFzaGVkUGhvdG8SLQoFcGhvdG8YASABKAsyFy51bWJlbGEudjEuUGhvdG9TdW1tYXJ5Ug'
+    'VwaG90bxImCg9kZWxldGVkX2F0X3VuaXgYAiABKANSDWRlbGV0ZWRBdFVuaXg=');
+
+@$core.Deprecated('Use listTrashRequestDescriptor instead')
+const ListTrashRequest$json = {
+  '1': 'ListTrashRequest',
+};
+
+/// Descriptor for `ListTrashRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listTrashRequestDescriptor =
+    $convert.base64Decode('ChBMaXN0VHJhc2hSZXF1ZXN0');
+
+@$core.Deprecated('Use listTrashResponseDescriptor instead')
+const ListTrashResponse$json = {
+  '1': 'ListTrashResponse',
+  '2': [
+    {
+      '1': 'photos',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.umbela.v1.TrashedPhoto',
+      '10': 'photos'
+    },
+  ],
+};
+
+/// Descriptor for `ListTrashResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listTrashResponseDescriptor = $convert.base64Decode(
+    'ChFMaXN0VHJhc2hSZXNwb25zZRIvCgZwaG90b3MYASADKAsyFy51bWJlbGEudjEuVHJhc2hlZF'
+    'Bob3RvUgZwaG90b3M=');
+
+@$core.Deprecated('Use restorePhotoRequestDescriptor instead')
+const RestorePhotoRequest$json = {
+  '1': 'RestorePhotoRequest',
+  '2': [
+    {'1': 'photo_id', '3': 1, '4': 1, '5': 9, '10': 'photoId'},
+  ],
+};
+
+/// Descriptor for `RestorePhotoRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List restorePhotoRequestDescriptor =
+    $convert.base64Decode(
+        'ChNSZXN0b3JlUGhvdG9SZXF1ZXN0EhkKCHBob3RvX2lkGAEgASgJUgdwaG90b0lk');
+
+@$core.Deprecated('Use restorePhotoResponseDescriptor instead')
+const RestorePhotoResponse$json = {
+  '1': 'RestorePhotoResponse',
+  '2': [
+    {'1': 'success', '3': 1, '4': 1, '5': 8, '10': 'success'},
+  ],
+};
+
+/// Descriptor for `RestorePhotoResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List restorePhotoResponseDescriptor =
+    $convert.base64Decode(
+        'ChRSZXN0b3JlUGhvdG9SZXNwb25zZRIYCgdzdWNjZXNzGAEgASgIUgdzdWNjZXNz');
+
+@$core.Deprecated('Use deletePhotoPermanentlyRequestDescriptor instead')
+const DeletePhotoPermanentlyRequest$json = {
+  '1': 'DeletePhotoPermanentlyRequest',
+  '2': [
+    {'1': 'photo_id', '3': 1, '4': 1, '5': 9, '10': 'photoId'},
+  ],
+};
+
+/// Descriptor for `DeletePhotoPermanentlyRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List deletePhotoPermanentlyRequestDescriptor =
+    $convert.base64Decode(
+        'Ch1EZWxldGVQaG90b1Blcm1hbmVudGx5UmVxdWVzdBIZCghwaG90b19pZBgBIAEoCVIHcGhvdG'
+        '9JZA==');
+
+@$core.Deprecated('Use deletePhotoPermanentlyResponseDescriptor instead')
+const DeletePhotoPermanentlyResponse$json = {
+  '1': 'DeletePhotoPermanentlyResponse',
+  '2': [
+    {'1': 'success', '3': 1, '4': 1, '5': 8, '10': 'success'},
+  ],
+};
+
+/// Descriptor for `DeletePhotoPermanentlyResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List deletePhotoPermanentlyResponseDescriptor =
+    $convert.base64Decode(
+        'Ch5EZWxldGVQaG90b1Blcm1hbmVudGx5UmVzcG9uc2USGAoHc3VjY2VzcxgBIAEoCFIHc3VjY2'
+        'Vzcw==');
+
+@$core.Deprecated('Use emptyTrashRequestDescriptor instead')
+const EmptyTrashRequest$json = {
+  '1': 'EmptyTrashRequest',
+};
+
+/// Descriptor for `EmptyTrashRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List emptyTrashRequestDescriptor =
+    $convert.base64Decode('ChFFbXB0eVRyYXNoUmVxdWVzdA==');
+
+@$core.Deprecated('Use emptyTrashResponseDescriptor instead')
+const EmptyTrashResponse$json = {
+  '1': 'EmptyTrashResponse',
+  '2': [
+    {'1': 'deleted', '3': 1, '4': 1, '5': 5, '10': 'deleted'},
+  ],
+};
+
+/// Descriptor for `EmptyTrashResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List emptyTrashResponseDescriptor =
+    $convert.base64Decode(
+        'ChJFbXB0eVRyYXNoUmVzcG9uc2USGAoHZGVsZXRlZBgBIAEoBVIHZGVsZXRlZA==');
+
 @$core.Deprecated('Use addPhotoToAlbumRequestDescriptor instead')
 const AddPhotoToAlbumRequest$json = {
   '1': 'AddPhotoToAlbumRequest',
@@ -1012,6 +1138,26 @@ const $core.Map<$core.String, $core.dynamic> PhotoServiceBase$json = {
       '3': '.umbela.v1.DeletePhotoResponse'
     },
     {
+      '1': 'ListTrash',
+      '2': '.umbela.v1.ListTrashRequest',
+      '3': '.umbela.v1.ListTrashResponse'
+    },
+    {
+      '1': 'RestorePhoto',
+      '2': '.umbela.v1.RestorePhotoRequest',
+      '3': '.umbela.v1.RestorePhotoResponse'
+    },
+    {
+      '1': 'DeletePhotoPermanently',
+      '2': '.umbela.v1.DeletePhotoPermanentlyRequest',
+      '3': '.umbela.v1.DeletePhotoPermanentlyResponse'
+    },
+    {
+      '1': 'EmptyTrash',
+      '2': '.umbela.v1.EmptyTrashRequest',
+      '3': '.umbela.v1.EmptyTrashResponse'
+    },
+    {
       '1': 'AddPhotoToAlbum',
       '2': '.umbela.v1.AddPhotoToAlbumRequest',
       '3': '.umbela.v1.AddPhotoToAlbumResponse'
@@ -1108,6 +1254,17 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.umbela.v1.ToggleFavoriteResponse': ToggleFavoriteResponse$json,
   '.umbela.v1.DeletePhotoRequest': DeletePhotoRequest$json,
   '.umbela.v1.DeletePhotoResponse': DeletePhotoResponse$json,
+  '.umbela.v1.ListTrashRequest': ListTrashRequest$json,
+  '.umbela.v1.ListTrashResponse': ListTrashResponse$json,
+  '.umbela.v1.TrashedPhoto': TrashedPhoto$json,
+  '.umbela.v1.RestorePhotoRequest': RestorePhotoRequest$json,
+  '.umbela.v1.RestorePhotoResponse': RestorePhotoResponse$json,
+  '.umbela.v1.DeletePhotoPermanentlyRequest':
+      DeletePhotoPermanentlyRequest$json,
+  '.umbela.v1.DeletePhotoPermanentlyResponse':
+      DeletePhotoPermanentlyResponse$json,
+  '.umbela.v1.EmptyTrashRequest': EmptyTrashRequest$json,
+  '.umbela.v1.EmptyTrashResponse': EmptyTrashResponse$json,
   '.umbela.v1.AddPhotoToAlbumRequest': AddPhotoToAlbumRequest$json,
   '.umbela.v1.AddPhotoToAlbumResponse': AddPhotoToAlbumResponse$json,
   '.umbela.v1.ListPeopleRequest': ListPeopleRequest$json,
@@ -1157,24 +1314,30 @@ final $typed_data.Uint8List photoServiceDescriptor = $convert.base64Decode(
     'lsc1Jlc3BvbnNlElUKDlRvZ2dsZUZhdm9yaXRlEiAudW1iZWxhLnYxLlRvZ2dsZUZhdm9yaXRl'
     'UmVxdWVzdBohLnVtYmVsYS52MS5Ub2dnbGVGYXZvcml0ZVJlc3BvbnNlEkwKC0RlbGV0ZVBob3'
     'RvEh0udW1iZWxhLnYxLkRlbGV0ZVBob3RvUmVxdWVzdBoeLnVtYmVsYS52MS5EZWxldGVQaG90'
-    'b1Jlc3BvbnNlElgKD0FkZFBob3RvVG9BbGJ1bRIhLnVtYmVsYS52MS5BZGRQaG90b1RvQWxidW'
-    '1SZXF1ZXN0GiIudW1iZWxhLnYxLkFkZFBob3RvVG9BbGJ1bVJlc3BvbnNlEkkKCkxpc3RQZW9w'
-    'bGUSHC51bWJlbGEudjEuTGlzdFBlb3BsZVJlcXVlc3QaHS51bWJlbGEudjEuTGlzdFBlb3BsZV'
-    'Jlc3BvbnNlEkwKC0xhYmVsUGVyc29uEh0udW1iZWxhLnYxLkxhYmVsUGVyc29uUmVxdWVzdBoe'
-    'LnVtYmVsYS52MS5MYWJlbFBlcnNvblJlc3BvbnNlElsKEEdldFBlcnNvbkRldGFpbHMSIi51bW'
-    'JlbGEudjEuR2V0UGVyc29uRGV0YWlsc1JlcXVlc3QaIy51bWJlbGEudjEuR2V0UGVyc29uRGV0'
-    'YWlsc1Jlc3BvbnNlElUKDlNldFBlcnNvbkNvdmVyEiAudW1iZWxhLnYxLlNldFBlcnNvbkNvdm'
-    'VyUmVxdWVzdBohLnVtYmVsYS52MS5TZXRQZXJzb25Db3ZlclJlc3BvbnNlEkkKCkxpc3RBbGJ1'
-    'bXMSHC51bWJlbGEudjEuTGlzdEFsYnVtc1JlcXVlc3QaHS51bWJlbGEudjEuTGlzdEFsYnVtc1'
-    'Jlc3BvbnNlEkwKC0NyZWF0ZUFsYnVtEh0udW1iZWxhLnYxLkNyZWF0ZUFsYnVtUmVxdWVzdBoe'
-    'LnVtYmVsYS52MS5DcmVhdGVBbGJ1bVJlc3BvbnNlElIKDVNldEFsYnVtQ292ZXISHy51bWJlbG'
-    'EudjEuU2V0QWxidW1Db3ZlclJlcXVlc3QaIC51bWJlbGEudjEuU2V0QWxidW1Db3ZlclJlc3Bv'
-    'bnNlEkkKCkxpc3RQbGFjZXMSHC51bWJlbGEudjEuTGlzdFBsYWNlc1JlcXVlc3QaHS51bWJlbG'
-    'EudjEuTGlzdFBsYWNlc1Jlc3BvbnNlEk8KDFNlYXJjaFBob3RvcxIeLnVtYmVsYS52MS5TZWFy'
-    'Y2hQaG90b3NSZXF1ZXN0Gh8udW1iZWxhLnYxLlNlYXJjaFBob3Rvc1Jlc3BvbnNlEk8KDExpc3'
-    'RBSU1vZGVscxIeLnVtYmVsYS52MS5MaXN0QUlNb2RlbHNSZXF1ZXN0Gh8udW1iZWxhLnYxLkxp'
-    'c3RBSU1vZGVsc1Jlc3BvbnNlEkkKClNldEFJTW9kZWwSHC51bWJlbGEudjEuU2V0QUlNb2RlbF'
-    'JlcXVlc3QaHS51bWJlbGEudjEuU2V0QUlNb2RlbFJlc3BvbnNlElgKD0ZpbHRlck5ld1Bob3Rv'
-    'cxIhLnVtYmVsYS52MS5GaWx0ZXJOZXdQaG90b3NSZXF1ZXN0GiIudW1iZWxhLnYxLkZpbHRlck'
-    '5ld1Bob3Rvc1Jlc3BvbnNlEkwKC1VwbG9hZFBob3RvEh0udW1iZWxhLnYxLlVwbG9hZFBob3Rv'
-    'UmVxdWVzdBoeLnVtYmVsYS52MS5VcGxvYWRQaG90b1Jlc3BvbnNl');
+    'b1Jlc3BvbnNlEkYKCUxpc3RUcmFzaBIbLnVtYmVsYS52MS5MaXN0VHJhc2hSZXF1ZXN0GhwudW'
+    '1iZWxhLnYxLkxpc3RUcmFzaFJlc3BvbnNlEk8KDFJlc3RvcmVQaG90bxIeLnVtYmVsYS52MS5S'
+    'ZXN0b3JlUGhvdG9SZXF1ZXN0Gh8udW1iZWxhLnYxLlJlc3RvcmVQaG90b1Jlc3BvbnNlEm0KFk'
+    'RlbGV0ZVBob3RvUGVybWFuZW50bHkSKC51bWJlbGEudjEuRGVsZXRlUGhvdG9QZXJtYW5lbnRs'
+    'eVJlcXVlc3QaKS51bWJlbGEudjEuRGVsZXRlUGhvdG9QZXJtYW5lbnRseVJlc3BvbnNlEkkKCk'
+    'VtcHR5VHJhc2gSHC51bWJlbGEudjEuRW1wdHlUcmFzaFJlcXVlc3QaHS51bWJlbGEudjEuRW1w'
+    'dHlUcmFzaFJlc3BvbnNlElgKD0FkZFBob3RvVG9BbGJ1bRIhLnVtYmVsYS52MS5BZGRQaG90b1'
+    'RvQWxidW1SZXF1ZXN0GiIudW1iZWxhLnYxLkFkZFBob3RvVG9BbGJ1bVJlc3BvbnNlEkkKCkxp'
+    'c3RQZW9wbGUSHC51bWJlbGEudjEuTGlzdFBlb3BsZVJlcXVlc3QaHS51bWJlbGEudjEuTGlzdF'
+    'Blb3BsZVJlc3BvbnNlEkwKC0xhYmVsUGVyc29uEh0udW1iZWxhLnYxLkxhYmVsUGVyc29uUmVx'
+    'dWVzdBoeLnVtYmVsYS52MS5MYWJlbFBlcnNvblJlc3BvbnNlElsKEEdldFBlcnNvbkRldGFpbH'
+    'MSIi51bWJlbGEudjEuR2V0UGVyc29uRGV0YWlsc1JlcXVlc3QaIy51bWJlbGEudjEuR2V0UGVy'
+    'c29uRGV0YWlsc1Jlc3BvbnNlElUKDlNldFBlcnNvbkNvdmVyEiAudW1iZWxhLnYxLlNldFBlcn'
+    'NvbkNvdmVyUmVxdWVzdBohLnVtYmVsYS52MS5TZXRQZXJzb25Db3ZlclJlc3BvbnNlEkkKCkxp'
+    'c3RBbGJ1bXMSHC51bWJlbGEudjEuTGlzdEFsYnVtc1JlcXVlc3QaHS51bWJlbGEudjEuTGlzdE'
+    'FsYnVtc1Jlc3BvbnNlEkwKC0NyZWF0ZUFsYnVtEh0udW1iZWxhLnYxLkNyZWF0ZUFsYnVtUmVx'
+    'dWVzdBoeLnVtYmVsYS52MS5DcmVhdGVBbGJ1bVJlc3BvbnNlElIKDVNldEFsYnVtQ292ZXISHy'
+    '51bWJlbGEudjEuU2V0QWxidW1Db3ZlclJlcXVlc3QaIC51bWJlbGEudjEuU2V0QWxidW1Db3Zl'
+    'clJlc3BvbnNlEkkKCkxpc3RQbGFjZXMSHC51bWJlbGEudjEuTGlzdFBsYWNlc1JlcXVlc3QaHS'
+    '51bWJlbGEudjEuTGlzdFBsYWNlc1Jlc3BvbnNlEk8KDFNlYXJjaFBob3RvcxIeLnVtYmVsYS52'
+    'MS5TZWFyY2hQaG90b3NSZXF1ZXN0Gh8udW1iZWxhLnYxLlNlYXJjaFBob3Rvc1Jlc3BvbnNlEk'
+    '8KDExpc3RBSU1vZGVscxIeLnVtYmVsYS52MS5MaXN0QUlNb2RlbHNSZXF1ZXN0Gh8udW1iZWxh'
+    'LnYxLkxpc3RBSU1vZGVsc1Jlc3BvbnNlEkkKClNldEFJTW9kZWwSHC51bWJlbGEudjEuU2V0QU'
+    'lNb2RlbFJlcXVlc3QaHS51bWJlbGEudjEuU2V0QUlNb2RlbFJlc3BvbnNlElgKD0ZpbHRlck5l'
+    'd1Bob3RvcxIhLnVtYmVsYS52MS5GaWx0ZXJOZXdQaG90b3NSZXF1ZXN0GiIudW1iZWxhLnYxLk'
+    'ZpbHRlck5ld1Bob3Rvc1Jlc3BvbnNlEkwKC1VwbG9hZFBob3RvEh0udW1iZWxhLnYxLlVwbG9h'
+    'ZFBob3RvUmVxdWVzdBoeLnVtYmVsYS52MS5VcGxvYWRQaG90b1Jlc3BvbnNl');

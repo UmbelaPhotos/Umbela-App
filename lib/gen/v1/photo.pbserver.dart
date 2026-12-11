@@ -37,6 +37,14 @@ abstract class PhotoServiceBase extends $pb.GeneratedService {
       $pb.ServerContext ctx, $0.ToggleFavoriteRequest request);
   $async.Future<$0.DeletePhotoResponse> deletePhoto(
       $pb.ServerContext ctx, $0.DeletePhotoRequest request);
+  $async.Future<$0.ListTrashResponse> listTrash(
+      $pb.ServerContext ctx, $0.ListTrashRequest request);
+  $async.Future<$0.RestorePhotoResponse> restorePhoto(
+      $pb.ServerContext ctx, $0.RestorePhotoRequest request);
+  $async.Future<$0.DeletePhotoPermanentlyResponse> deletePhotoPermanently(
+      $pb.ServerContext ctx, $0.DeletePhotoPermanentlyRequest request);
+  $async.Future<$0.EmptyTrashResponse> emptyTrash(
+      $pb.ServerContext ctx, $0.EmptyTrashRequest request);
   $async.Future<$0.AddPhotoToAlbumResponse> addPhotoToAlbum(
       $pb.ServerContext ctx, $0.AddPhotoToAlbumRequest request);
   $async.Future<$0.ListPeopleResponse> listPeople(
@@ -84,6 +92,14 @@ abstract class PhotoServiceBase extends $pb.GeneratedService {
         return $0.ToggleFavoriteRequest();
       case 'DeletePhoto':
         return $0.DeletePhotoRequest();
+      case 'ListTrash':
+        return $0.ListTrashRequest();
+      case 'RestorePhoto':
+        return $0.RestorePhotoRequest();
+      case 'DeletePhotoPermanently':
+        return $0.DeletePhotoPermanentlyRequest();
+      case 'EmptyTrash':
+        return $0.EmptyTrashRequest();
       case 'AddPhotoToAlbum':
         return $0.AddPhotoToAlbumRequest();
       case 'ListPeople':
@@ -137,6 +153,15 @@ abstract class PhotoServiceBase extends $pb.GeneratedService {
         return toggleFavorite(ctx, request as $0.ToggleFavoriteRequest);
       case 'DeletePhoto':
         return deletePhoto(ctx, request as $0.DeletePhotoRequest);
+      case 'ListTrash':
+        return listTrash(ctx, request as $0.ListTrashRequest);
+      case 'RestorePhoto':
+        return restorePhoto(ctx, request as $0.RestorePhotoRequest);
+      case 'DeletePhotoPermanently':
+        return deletePhotoPermanently(
+            ctx, request as $0.DeletePhotoPermanentlyRequest);
+      case 'EmptyTrash':
+        return emptyTrash(ctx, request as $0.EmptyTrashRequest);
       case 'AddPhotoToAlbum':
         return addPhotoToAlbum(ctx, request as $0.AddPhotoToAlbumRequest);
       case 'ListPeople':

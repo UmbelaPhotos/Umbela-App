@@ -73,6 +73,9 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<void> lock() async => _unlocked = false;
+
+  @override
+  Future<void> shutdown() async => _unlocked = false;
 }
 
 class MockPhotoRepository implements PhotoRepository {
@@ -165,9 +168,37 @@ class MockPhotoRepository implements PhotoRepository {
     return _favorites.add(photoId) || !_favorites.remove(photoId);
   }
 
+  final _trash = <TrashedPhoto>[];
+
   @override
   Future<void> delete(String photoId) async {
     await Future<void>.delayed(_latency);
+    final photo = MockData.photos().where((p) => p.id == photoId).firstOrNull;
+    if (photo != null) _trash.insert(0, TrashedPhoto(photo, DateTime.now()));
+  }
+
+  @override
+  Future<List<TrashedPhoto>> trash() async {
+    await Future<void>.delayed(_latency);
+    return List.of(_trash);
+  }
+
+  @override
+  Future<void> restore(String photoId) async {
+    await Future<void>.delayed(_latency);
+    _trash.removeWhere((t) => t.photo.id == photoId);
+  }
+
+  @override
+  Future<void> deletePermanently(String photoId) async {
+    await Future<void>.delayed(_latency);
+    _trash.removeWhere((t) => t.photo.id == photoId);
+  }
+
+  @override
+  Future<void> emptyTrash() async {
+    await Future<void>.delayed(_latency);
+    _trash.clear();
   }
 
   @override

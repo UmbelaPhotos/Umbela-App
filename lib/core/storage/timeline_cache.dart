@@ -1,8 +1,6 @@
-import 'dart:convert';
-
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-
 import '../data/models.dart';
+import 'cache_codecs.dart';
+import 'encrypted_cache.dart';
 
 class CachedTimeline {
   const CachedTimeline(this.buckets, this.photos);
@@ -11,87 +9,61 @@ class CachedTimeline {
   /// Every month, newest first.
   final List<TimelineBucket> buckets;
 
-  /// Only the newest photos (see [TimelineCache.maxPhotos]).
+  /// The newest cached photos (see [TimelineCache.maxPhotos]).
   final List<Photo> photos;
 }
 
 /// What the timeline needs to paint before Tor is up: the month list (a few
-/// KB, always complete) plus ids, dates and blurhashes of the newest photos.
-/// Never image data. Kept in the Keychain/Keystore so it is encrypted at rest
-/// like everything else on the phone.
+/// KB, always complete) plus ids, dates and blurhashes of every month that was
+/// loaded, one file per month. Never image data. Encrypted on disk.
 ///
-/// The cap matters: the whole library's blurhashes would be megabytes, read
-/// and decoded on every start. Older months are fetched when scrolled to.
+/// Only the newest months are read at start ([maxPhotos]): the whole library's
+/// blurhashes would be megabytes to decode. An older month is read from disk
+/// when it is scrolled to.
 class TimelineCache {
-  TimelineCache({this.profileId, FlutterSecureStorage? storage})
-    : _storage = storage ?? const FlutterSecureStorage();
+  TimelineCache(this._cache);
 
-  /// One cache per profile: a library must never show another one's photos.
-  final String? profileId;
-
-  final FlutterSecureStorage _storage;
+  final Future<TableCache?> Function() _cache;
 
   static const maxPhotos = 1000;
-  String get _key => 'timeline_cache_v2_${profileId ?? ''}';
+  static const _buckets = 'timeline/buckets';
+  static String _month(int key) => 'timeline/month/$key';
 
   Future<CachedTimeline> read() async {
     try {
-      final raw = await _storage.read(key: _key);
+      final cache = await _cache();
+      final raw = await cache?.readJson(_buckets);
       if (raw == null) return const CachedTimeline.empty();
-      final json = jsonDecode(raw) as Map<String, dynamic>;
-      DateTime at(Object? unix) =>
-          DateTime.fromMillisecondsSinceEpoch((unix as int) * 1000);
-      return CachedTimeline(
-        [
-          for (final b in json['b'] as List)
-            TimelineBucket(
-              year: b[0] as int,
-              month: b[1] as int,
-              count: b[2] as int,
-              from: at(b[3]),
-              to: at(b[4]),
-            ),
-        ],
-        [
-          for (final e in json['p'] as List)
-            Photo(
-              id: e[0] as String,
-              takenAt: at(e[1]),
-              isVideo: e[2] == 1,
-              blurhash: e[3] as String,
-              aspect: (e[4] as num).toDouble(),
-              tall: (e[4] as num) > 0 && (e[4] as num) < 1,
-            ),
-        ],
-      );
+      final buckets = listOf(bucketCodec).decode(raw);
+      final photos = <Photo>[];
+      for (final b in buckets) {
+        if (photos.length >= maxPhotos) break;
+        photos.addAll(await readMonth(b.key));
+      }
+      return CachedTimeline(buckets, photos);
     } catch (_) {
       return const CachedTimeline.empty();
     }
   }
 
-  /// [photos] must be newest first; only the first [maxPhotos] are kept.
-  Future<void> write(List<TimelineBucket> buckets, List<Photo> photos) async {
-    int unix(DateTime t) => t.millisecondsSinceEpoch ~/ 1000;
+  /// Newest first; empty when that month is not cached.
+  Future<List<Photo>> readMonth(int key) async {
     try {
-      await _storage.write(
-        key: _key,
-        value: jsonEncode({
-          'b': [
-            for (final b in buckets)
-              [b.year, b.month, b.count, unix(b.from), unix(b.to)],
-          ],
-          'p': [
-            for (final p in photos.take(maxPhotos))
-              [p.id, unix(p.takenAt), p.isVideo ? 1 : 0, p.blurhash, p.aspect],
-          ],
-        }),
-      );
-    } catch (_) {}
+      final raw = await (await _cache())?.readJson(_month(key));
+      return raw == null ? const [] : listOf(photoCodec).decode(raw);
+    } catch (_) {
+      return const [];
+    }
   }
 
-  Future<void> clear() async {
-    try {
-      await _storage.delete(key: _key);
-    } catch (_) {}
+  Future<void> writeBuckets(List<TimelineBucket> buckets) async {
+    final cache = await _cache();
+    await cache?.writeJson(_buckets, listOf(bucketCodec).encode(buckets));
+  }
+
+  /// [photos] must be the whole month.
+  Future<void> writeMonth(int key, List<Photo> photos) async {
+    final cache = await _cache();
+    await cache?.writeJson(_month(key), listOf(photoCodec).encode(photos));
   }
 }

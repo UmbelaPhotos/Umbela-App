@@ -29,6 +29,7 @@ dependencies:
   photo_manager: ^3.12.0
   protobuf: ^6.1.0
   share_plus: ^13.3.1
+  sqlite3: ^3.9.3
   tor: ^0.2.2
   unorm_dart: ^0.3.3
   vector_map_tiles: ^9.0.0-beta.13
@@ -62,3 +63,8 @@ flutter_launcher_icons:
   adaptive_icon_background: "#EBF3F9"
   adaptive_icon_foreground: assets/images/logo.png
   adaptive_icon_foreground_inset: 12
+
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher

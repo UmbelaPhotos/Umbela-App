@@ -15,6 +15,7 @@ import '../features/people/presentation/person_detail_screen.dart';
 import '../features/places/presentation/place_detail_screen.dart';
 import '../features/places/presentation/places_tab_screen.dart';
 import '../features/search/presentation/search_screen.dart';
+import '../features/trash/presentation/trash_screen.dart';
 import '../features/timeline/presentation/photos_tab_screen.dart';
 import '../features/viewer/presentation/photo_viewer_screen.dart';
 
@@ -87,6 +88,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/search', builder: (_, _) => const SearchScreen()),
       GoRoute(path: '/models', builder: (_, _) => const ModelsScreen()),
+      GoRoute(path: '/trash', builder: (_, _) => const TrashScreen()),
       GoRoute(
         path: '/album/:id',
         builder: (_, s) => AlbumDetailScreen(albumId: s.pathParameters['id']!),

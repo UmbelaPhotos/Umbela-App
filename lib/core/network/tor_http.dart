@@ -13,23 +13,20 @@ HttpClient torHttpClient(
   TorProxyService tor, {
   SecurityContext? context,
   bool Function(X509Certificate cert, String host)? acceptCertificate,
-}) =>
-    HttpClient()
-      ..findProxy = ((_) => 'DIRECT')
-      ..connectionFactory = (uri, _, _) {
-        final tunnel = socks5Connect(
-          proxyHost: tor.socksHost,
-          proxyPort: tor.socksPort,
-          targetHost: uri.host,
-          targetPort: uri.port,
-        );
-        final socket = uri.scheme == 'https'
-            ? tunnel.then(
-                (t) => _secure(t, uri.host, context, acceptCertificate),
-              )
-            : tunnel.then<Socket>(TunnelSocket.new);
-        return Future.value(ConnectionTask.fromSocket(socket, () {}));
-      };
+}) => HttpClient()
+  ..findProxy = ((_) => 'DIRECT')
+  ..connectionFactory = (uri, _, _) {
+    final tunnel = socks5Connect(
+      proxyHost: tor.socksHost,
+      proxyPort: tor.socksPort,
+      targetHost: uri.host,
+      targetPort: uri.port,
+    );
+    final socket = uri.scheme == 'https'
+        ? tunnel.then((t) => _secure(t, uri.host, context, acceptCertificate))
+        : tunnel.then<Socket>(TunnelSocket.new);
+    return Future.value(ConnectionTask.fromSocket(socket, () {}));
+  };
 
 /// `SecureSocket.secure` needs a native socket, which [TunnelSocket] is not.
 /// So the tunnel is bridged to a loopback socket pair and TLS runs on the

@@ -66,8 +66,7 @@ class _QrScanScreenState extends ConsumerState<QrScanScreen> {
                 borderRadius: BorderRadius.circular(AppRadius.r22),
               ),
               child: Text(
-                _error ??
-                    'Point at the QR code shown by "umbela pair" on your server',
+                _error ?? 'Point at the QR code shown by "umbela pair" on your server',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,

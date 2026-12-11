@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:umbela_app/core/data/models.dart';
 import 'package:umbela_app/core/data/repositories.dart';
 import 'package:umbela_app/core/providers.dart';
+import 'package:umbela_app/core/storage/encrypted_cache.dart';
 import 'package:umbela_app/core/storage/timeline_cache.dart';
 import 'package:umbela_app/core/timeline/timeline_controller.dart';
 import 'package:umbela_app/core/utils/lifo_gate.dart';
@@ -78,9 +80,20 @@ class BigLibrary implements PhotoRepository {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
-ProviderContainer _container(BigLibrary repo, {bool signedIn = true}) {
+late AppCache _appCache;
+
+/// Widget tests run on fake time, where real file IO never finishes: they
+/// go without a cache.
+ProviderContainer _container(
+  BigLibrary repo, {
+  bool signedIn = true,
+  bool cache = true,
+}) {
   final c = ProviderContainer(
-    overrides: [photoRepositoryProvider.overrideWithValue(repo)],
+    overrides: [
+      photoRepositoryProvider.overrideWithValue(repo),
+      appCacheProvider.overrideWith((ref) => cache ? _appCache : null),
+    ],
   );
   addTearDown(c.dispose);
   if (signedIn) c.read(sessionTokenProvider.notifier).set('t');
@@ -90,7 +103,13 @@ ProviderContainer _container(BigLibrary repo, {bool signedIn = true}) {
 const _settle = Duration(milliseconds: 400);
 
 void main() {
-  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+  setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
+    final dir = Directory.systemTemp.createTempSync('umbela_cache');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    _appCache = AppCache(dir, Uint8List(32));
+    addTearDown(_appCache.close);
+  });
 
   group('controller', () {
     test('the month list covers 60,000 photos; none are fetched yet', () async {
@@ -167,7 +186,9 @@ void main() {
         await Future<void>.delayed(_settle);
         await Future<void>.delayed(_settle);
 
-        final cached = await TimelineCache().read();
+        final cached = await TimelineCache(
+          () async => _appCache.timeline,
+        ).read();
         expect(cached.buckets.length, 120);
         expect(
           cached.photos.length,
@@ -289,7 +310,7 @@ void main() {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final c = _container(repo);
+      final c = _container(repo, cache: false);
       await c.read(timelineProvider.future);
       await tester.pumpWidget(
         UncontrolledProviderScope(

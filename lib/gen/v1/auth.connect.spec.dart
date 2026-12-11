@@ -11,7 +11,7 @@ abstract final class AuthService {
   /// Fully-qualified name of the AuthService service.
   static const name = 'umbela.v1.AuthService';
 
-  /// Prueba la posesión de la clave Ed25519 del servidor (QR)[cite: 11]
+  /// Prueba la posesión del secreto del servidor (QR)[cite: 11]
   static const identify = connect.Spec(
     '/$name/Identify',
     connect.StreamType.unary,
@@ -41,5 +41,13 @@ abstract final class AuthService {
     connect.StreamType.unary,
     v1auth.LockRequest.new,
     v1auth.LockResponse.new,
+  );
+
+  /// Botón de pánico: apaga el servidor
+  static const shutdown = connect.Spec(
+    '/$name/Shutdown',
+    connect.StreamType.unary,
+    v1auth.ShutdownRequest.new,
+    v1auth.ShutdownResponse.new,
   );
 }

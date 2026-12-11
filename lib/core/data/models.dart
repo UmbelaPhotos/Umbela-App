@@ -29,6 +29,13 @@ class Photo {
       (aspect > 0 ? aspect : (tall ? 0.75 : 1.33)).clamp(0.5, 2.2);
 }
 
+/// A photo in the trash and when it was sent there.
+class TrashedPhoto {
+  const TrashedPhoto(this.photo, this.deletedAt);
+  final Photo photo;
+  final DateTime deletedAt;
+}
+
 /// Photos taken in one calendar month (viewer's time zone). `from`..`to` is
 /// the inclusive range to ask the server for exactly this month.
 class TimelineBucket {

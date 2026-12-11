@@ -9,7 +9,7 @@ import "auth.pb.dart" as v1auth;
 import "auth.connect.spec.dart" as specs;
 
 extension type AuthServiceClient(connect.Transport _transport) {
-  /// Prueba la posesión de la clave Ed25519 del servidor (QR)[cite: 11]
+  /// Prueba la posesión del secreto del servidor (QR)[cite: 11]
   Future<v1auth.IdentifyResponse> identify(
     v1auth.IdentifyRequest input, {
     connect.Headers? headers,
@@ -73,6 +73,24 @@ extension type AuthServiceClient(connect.Transport _transport) {
   }) {
     return connect.Client(_transport).unary(
       specs.AuthService.lock,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
+
+  /// Botón de pánico: apaga el servidor
+  Future<v1auth.ShutdownResponse> shutdown(
+    v1auth.ShutdownRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.AuthService.shutdown,
       input,
       signal: signal,
       headers: headers,
