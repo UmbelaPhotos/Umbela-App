@@ -126,4 +126,7 @@ abstract class AuthRepository {
 
   /// Stops the server process; only starting it again on its machine undoes it.
   Future<void> shutdown();
+
+  /// Destroys the keys of the vault on the server: its photos are lost for good.
+  Future<void> selfDestruct(Uint8List kek);
 }

@@ -70,7 +70,7 @@ class ConnectClientManager {
     final http = torHttpClient(tor, acceptCertificate: pinned)
       // Opening a connection to an onion costs a whole circuit; keep the
       // ones we have open for a good while.
-      ..idleTimeout = const Duration(minutes: 5);
+      ..idleTimeout = const Duration(minutes: 10);
     _http = http;
     _transport = protocol.Transport(
       baseUrl: server.baseUrl,

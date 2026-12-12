@@ -76,6 +76,9 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<void> shutdown() async => _unlocked = false;
+
+  @override
+  Future<void> selfDestruct(Uint8List kek) async => _unlocked = false;
 }
 
 class MockPhotoRepository implements PhotoRepository {

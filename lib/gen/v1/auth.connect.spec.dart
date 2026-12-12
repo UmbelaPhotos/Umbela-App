@@ -50,4 +50,12 @@ abstract final class AuthService {
     v1auth.ShutdownRequest.new,
     v1auth.ShutdownResponse.new,
   );
+
+  /// Autodestrucción: borra las llaves de la bóveda, las fotos ya no se pueden recuperar
+  static const selfDestruct = connect.Spec(
+    '/$name/SelfDestruct',
+    connect.StreamType.unary,
+    v1auth.SelfDestructRequest.new,
+    v1auth.SelfDestructResponse.new,
+  );
 }

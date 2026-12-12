@@ -60,8 +60,15 @@ class ArtiTorProxyService implements TorProxyService {
   @override
   int get socksPort => Tor.instance.port;
 
+  Future<void>? _starting;
+
+  // Two callers (warm-up and unlock) share one start.
   @override
-  Future<void> start() async {
+  Future<void> start() => _starting ??= _start().whenComplete(
+    () => _starting = null,
+  );
+
+  Future<void> _start() async {
     _holder.set(TorStatus.connecting);
     try {
       await Tor.init();

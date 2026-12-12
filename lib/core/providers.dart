@@ -84,6 +84,26 @@ final torProxyProvider = Provider<TorProxyService>((ref) {
       : ArtiTorProxyService();
 });
 
+/// Connects to the Tor network as soon as the app opens, so the unlock does
+/// not wait for it. No onion is contacted here.
+final torWarmupProvider = Provider<void>((ref) {
+  if (useMock) return;
+  Future<void> warm() async {
+    try {
+      final tor = ref.read(torProxyProvider);
+      final security = await ref.read(securityProvider.future);
+      if (await tor.applyBridges(security.bridgesFor(security.active))) {
+        ref.read(connectClientProvider).close();
+      }
+      if (tor.status == TorStatus.disconnected) await tor.start();
+    } catch (_) {
+      // The unlock tries again and shows the error.
+    }
+  }
+
+  unawaited(warm());
+});
+
 final torStatusProvider = StreamProvider<TorStatus>((ref) async* {
   final tor = ref.watch(torProxyProvider);
   yield tor.status;
@@ -95,8 +115,11 @@ final torStatusProvider = StreamProvider<TorStatus>((ref) async* {
 class ServerReachableNotifier extends Notifier<bool> {
   @override
   bool build() {
-    // Another profile is another server: reachability starts over.
-    ref.watch(activeProfileIdProvider);
+    // Another profile is another server: reachability starts over. Pairing
+    // (no profile before) keeps the connection that just unlocked.
+    ref.listen(activeProfileIdProvider, (before, _) {
+      if (before != null) state = useMock;
+    });
     return useMock;
   }
 
@@ -141,7 +164,6 @@ final holdUnlockProvider = NotifierProvider<HoldUnlockNotifier, bool>(
 );
 
 final connectClientProvider = Provider<ConnectClientManager>((ref) {
-  ref.watch(activeProfileIdProvider);
   final manager = ConnectClientManager(
     tor: ref.watch(torProxyProvider),
     sessionToken: () => ref.read(sessionTokenProvider),
@@ -161,6 +183,11 @@ final connectClientProvider = Provider<ConnectClientManager>((ref) {
     },
     onReachable: (v) => ref.read(serverReachableProvider.notifier).set(v),
   );
+  // Leaving a profile drops its connection; pairing keeps the one that just
+  // unlocked.
+  ref.listen(activeProfileIdProvider, (before, _) {
+    if (before != null) manager.close();
+  });
   ref.onDispose(() => manager.close(notify: false));
   return manager;
 });

@@ -551,6 +551,107 @@ class ShutdownResponse extends $pb.GeneratedMessage {
   static ShutdownResponse? _defaultInstance;
 }
 
+class SelfDestructRequest extends $pb.GeneratedMessage {
+  factory SelfDestructRequest({
+    $core.List<$core.int>? kek,
+  }) {
+    final result = SelfDestructRequest._();
+    if (kek != null) result.kek = kek;
+    return result;
+  }
+
+  SelfDestructRequest._();
+
+  factory SelfDestructRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SelfDestructRequest()..mergeFromBuffer(data, registry);
+  factory SelfDestructRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SelfDestructRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SelfDestructRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: SelfDestructRequest.$_createMessage)
+    ..a<$core.List<$core.int>>(
+        1, _omitFieldNames ? '' : 'kek', $pb.PbFieldType.OY)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SelfDestructRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SelfDestructRequest copyWith(void Function(SelfDestructRequest) updates) =>
+      super.copyWith((message) => updates(message as SelfDestructRequest))
+          as SelfDestructRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use SelfDestructRequest() / SelfDestructRequest.new instead')
+  static SelfDestructRequest create() => SelfDestructRequest._();
+  static $pb.GeneratedMessage $_createMessage() => SelfDestructRequest._();
+  @$core.override
+  SelfDestructRequest createEmptyInstance() => SelfDestructRequest._();
+  @$core.pragma('dart2js:noInline')
+  static SelfDestructRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SelfDestructRequest>(
+          SelfDestructRequest.$_createMessage);
+  static SelfDestructRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.List<$core.int> get kek => $_getN(0);
+  @$pb.TagNumber(1)
+  set kek($core.List<$core.int> value) => $_setBytes(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasKek() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearKek() => $_clearField(1);
+}
+
+class SelfDestructResponse extends $pb.GeneratedMessage {
+  factory SelfDestructResponse() => SelfDestructResponse._();
+
+  SelfDestructResponse._();
+
+  factory SelfDestructResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SelfDestructResponse()..mergeFromBuffer(data, registry);
+  factory SelfDestructResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SelfDestructResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SelfDestructResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'umbela.v1'),
+      createEmptyInstance: SelfDestructResponse.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SelfDestructResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SelfDestructResponse copyWith(void Function(SelfDestructResponse) updates) =>
+      super.copyWith((message) => updates(message as SelfDestructResponse))
+          as SelfDestructResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use SelfDestructResponse() / SelfDestructResponse.new instead')
+  static SelfDestructResponse create() => SelfDestructResponse._();
+  static $pb.GeneratedMessage $_createMessage() => SelfDestructResponse._();
+  @$core.override
+  SelfDestructResponse createEmptyInstance() => SelfDestructResponse._();
+  @$core.pragma('dart2js:noInline')
+  static SelfDestructResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SelfDestructResponse>(
+          SelfDestructResponse.$_createMessage);
+  static SelfDestructResponse? _defaultInstance;
+}
+
 class AuthServiceApi {
   final $pb.RpcClient _client;
 
@@ -585,6 +686,12 @@ class AuthServiceApi {
           $pb.ClientContext? ctx, ShutdownRequest request) =>
       _client.invoke<ShutdownResponse>(
           ctx, 'AuthService', 'Shutdown', request, ShutdownResponse());
+
+  /// Autodestrucción: borra las llaves de la bóveda, las fotos ya no se pueden recuperar
+  $async.Future<SelfDestructResponse> selfDestruct(
+          $pb.ClientContext? ctx, SelfDestructRequest request) =>
+      _client.invoke<SelfDestructResponse>(
+          ctx, 'AuthService', 'SelfDestruct', request, SelfDestructResponse());
 }
 
 const $core.bool _omitFieldNames =

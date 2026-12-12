@@ -127,6 +127,27 @@ const ShutdownResponse$json = {
 final $typed_data.Uint8List shutdownResponseDescriptor =
     $convert.base64Decode('ChBTaHV0ZG93blJlc3BvbnNl');
 
+@$core.Deprecated('Use selfDestructRequestDescriptor instead')
+const SelfDestructRequest$json = {
+  '1': 'SelfDestructRequest',
+  '2': [
+    {'1': 'kek', '3': 1, '4': 1, '5': 12, '10': 'kek'},
+  ],
+};
+
+/// Descriptor for `SelfDestructRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List selfDestructRequestDescriptor = $convert
+    .base64Decode('ChNTZWxmRGVzdHJ1Y3RSZXF1ZXN0EhAKA2tlaxgBIAEoDFIDa2Vr');
+
+@$core.Deprecated('Use selfDestructResponseDescriptor instead')
+const SelfDestructResponse$json = {
+  '1': 'SelfDestructResponse',
+};
+
+/// Descriptor for `SelfDestructResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List selfDestructResponseDescriptor =
+    $convert.base64Decode('ChRTZWxmRGVzdHJ1Y3RSZXNwb25zZQ==');
+
 const $core.Map<$core.String, $core.dynamic> AuthServiceBase$json = {
   '1': 'AuthService',
   '2': [
@@ -155,6 +176,11 @@ const $core.Map<$core.String, $core.dynamic> AuthServiceBase$json = {
       '2': '.umbela.v1.ShutdownRequest',
       '3': '.umbela.v1.ShutdownResponse'
     },
+    {
+      '1': 'SelfDestruct',
+      '2': '.umbela.v1.SelfDestructRequest',
+      '3': '.umbela.v1.SelfDestructResponse'
+    },
   ],
 };
 
@@ -171,6 +197,8 @@ const $core.Map<$core.String, $core.Map<$core.String, $core.dynamic>>
   '.umbela.v1.LockResponse': LockResponse$json,
   '.umbela.v1.ShutdownRequest': ShutdownRequest$json,
   '.umbela.v1.ShutdownResponse': ShutdownResponse$json,
+  '.umbela.v1.SelfDestructRequest': SelfDestructRequest$json,
+  '.umbela.v1.SelfDestructResponse': SelfDestructResponse$json,
 };
 
 /// Descriptor for `AuthService`. Decode as a `google.protobuf.ServiceDescriptorProto`.
@@ -181,4 +209,5 @@ final $typed_data.Uint8List authServiceDescriptor = $convert.base64Decode(
     'EudjEuR2V0U3RhdHVzUmVxdWVzdBocLnVtYmVsYS52MS5HZXRTdGF0dXNSZXNwb25zZRI3CgRM'
     'b2NrEhYudW1iZWxhLnYxLkxvY2tSZXF1ZXN0GhcudW1iZWxhLnYxLkxvY2tSZXNwb25zZRJDCg'
     'hTaHV0ZG93bhIaLnVtYmVsYS52MS5TaHV0ZG93blJlcXVlc3QaGy51bWJlbGEudjEuU2h1dGRv'
-    'd25SZXNwb25zZQ==');
+    'd25SZXNwb25zZRJPCgxTZWxmRGVzdHJ1Y3QSHi51bWJlbGEudjEuU2VsZkRlc3RydWN0UmVxdW'
+    'VzdBofLnVtYmVsYS52MS5TZWxmRGVzdHJ1Y3RSZXNwb25zZQ==');

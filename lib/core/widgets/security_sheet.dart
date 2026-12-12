@@ -1,3 +1,4 @@
+import 'package:connectrpc/connect.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -133,6 +134,16 @@ class _SecuritySheet extends ConsumerWidget {
                   style: FilledButton.styleFrom(backgroundColor: Colors.red),
                   onPressed: () => _confirmPanic(context),
                   child: const Text('Panic: stop server'),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  key: const ValueKey('sheet-destroy'),
+                  style: FilledButton.styleFrom(backgroundColor: Colors.black),
+                  onPressed: () => _confirmDestroy(context, profile),
+                  child: const Text('Self-destruct server'),
                 ),
               ),
             ],
@@ -394,8 +405,9 @@ Future<void> _confirmPanic(BuildContext context) async {
     builder: (context) => AlertDialog(
       title: const Text('Stop the server?'),
       content: const Text(
-        'The app will stop working until you start the server again from its '
-        'computer, and its cache on this phone is erased.',
+        'The server gets a new address and keys, and stops. To use it again, '
+        'pair from its computer, start it, and add it here as a new profile. '
+        'The cache on this phone is erased.',
       ),
       actions: [
         TextButton(
@@ -436,4 +448,104 @@ Future<void> _confirmPanic(BuildContext context) async {
   container.read(securityProvider.notifier).wipeKeks();
   if (!useMock) container.read(connectClientProvider).close();
   await SystemNavigator.pop();
+}
+
+/// Destroys the keys on the server, which needs the password again, and then
+/// removes the profile, useless from now on.
+Future<void> _confirmDestroy(BuildContext context, Profile profile) async {
+  // The container outlives the sheet, which may be closed while Tor answers.
+  final container = ProviderScope.containerOf(context);
+  final login = await showDialog<(String, String)>(
+    context: context,
+    builder: (_) => const _DestroyDialog(),
+  );
+  if (login == null) return;
+  final (username, password) = login;
+  try {
+    final kek = await container
+        .read(kekDeriverProvider)
+        .derive(username.trim(), password, profile.pairing.salt);
+    try {
+      await container.read(authRepositoryProvider).selfDestruct(kek);
+    } finally {
+      kek.fillRange(0, kek.length, 0);
+    }
+  } catch (e) {
+    if (!context.mounted) return;
+    final wrong = e is ConnectException && e.code == Code.permissionDenied;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        content: Text(
+          wrong
+              ? 'Wrong username or password. Nothing was destroyed.'
+              : 'Could not confirm that the server was destroyed.',
+        ),
+      ),
+    );
+    return;
+  }
+  if (context.mounted) Navigator.of(context).pop();
+  container.read(holdUnlockProvider.notifier).set(true);
+  container.read(sessionTokenProvider.notifier).clear();
+  container.read(pendingUnlockProvider.notifier).set(false);
+  if (!useMock) container.read(connectClientProvider).close();
+  await container.read(securityProvider.notifier).removeProfile(profile.id);
+}
+
+class _DestroyDialog extends StatefulWidget {
+  const _DestroyDialog();
+
+  @override
+  State<_DestroyDialog> createState() => _DestroyDialogState();
+}
+
+class _DestroyDialogState extends State<_DestroyDialog> {
+  final _username = TextEditingController();
+  final _password = TextEditingController();
+
+  @override
+  void dispose() {
+    _username.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Destroy everything?'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text(
+          'The keys of the server are erased. All its photos are lost for '
+          'good: this cannot be undone.',
+        ),
+        TextField(
+          key: const ValueKey('destroy-username'),
+          controller: _username,
+          autocorrect: false,
+          decoration: const InputDecoration(labelText: 'Username'),
+        ),
+        TextField(
+          key: const ValueKey('destroy-password'),
+          controller: _password,
+          obscureText: true,
+          decoration: const InputDecoration(labelText: 'Password'),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      TextButton(
+        key: const ValueKey('confirm-destroy'),
+        onPressed: () =>
+            Navigator.of(context).pop((_username.text, _password.text)),
+        child: const Text('Destroy'),
+      ),
+    ],
+  );
 }

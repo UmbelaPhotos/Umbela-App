@@ -210,6 +210,11 @@ class ConnectAuthRepository implements AuthRepository {
   Future<void> shutdown() async {
     await _client.auth.shutdown(auth.ShutdownRequest());
   }
+
+  @override
+  Future<void> selfDestruct(Uint8List kek) async {
+    await _client.auth.selfDestruct(auth.SelfDestructRequest(kek: kek));
+  }
 }
 
 class ConnectPhotoRepository implements PhotoRepository {

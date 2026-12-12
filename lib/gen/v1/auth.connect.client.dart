@@ -98,4 +98,22 @@ extension type AuthServiceClient(connect.Transport _transport) {
       onTrailer: onTrailer,
     );
   }
+
+  /// Autodestrucción: borra las llaves de la bóveda, las fotos ya no se pueden recuperar
+  Future<v1auth.SelfDestructResponse> selfDestruct(
+    v1auth.SelfDestructRequest input, {
+    connect.Headers? headers,
+    connect.AbortSignal? signal,
+    Function(connect.Headers)? onHeader,
+    Function(connect.Headers)? onTrailer,
+  }) {
+    return connect.Client(_transport).unary(
+      specs.AuthService.selfDestruct,
+      input,
+      signal: signal,
+      headers: headers,
+      onHeader: onHeader,
+      onTrailer: onTrailer,
+    );
+  }
 }

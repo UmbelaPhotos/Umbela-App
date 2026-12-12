@@ -1,33 +1,137 @@
-# umbela_app
+<div align="center">
 
-Cliente Flutter de Umbela (fototeca privada, self-hosted, sobre Tor).
+<img src="assets/images/logo.png" alt="Umbela logo" width="160" />
 
-## Modelo de acceso
-- El QR de `umbela pair` trae `umbela://pair?onion=<host>.onion&port=<n>&salt=<b64url>&id=<b64url>&auth=<b32>` (id = secreto con el que el servidor demuestra que es él; auth = clave privada x25519 de este teléfono para la autorización de cliente del onion v3, se guarda como secreto).
-- Input del usuario: usuario y contraseña. `KEK = Argon2id(u32be(len(usuario)) || usuario || u32be(len(contraseña)) || contraseña, salt)`, con el usuario en NFKC + case fold y la contraseña en NFKC (t=3, m=64 MiB, p=4, 32 B; igual que `DeriveKEK` en Go, con vector de prueba en `test/security_test.dart`).
-- La arquitectura completa de la app está en [ARCHITECTURE.md](ARCHITECTURE.md); la del servidor, en `umbela_server/docs/security.md`.
-- Antes de enviar la KEK, la app llama `Identify` y verifica un HMAC, hecho con el secreto del QR, sobre un nonce y el certificado TLS de la conexión.
-- `Unlock(kek)` se llama una vez; el servidor devuelve un `session_token` (solo RAM) que se manda como `Bearer` y evita volver a exponer la KEK. Si el servidor responde `unauthenticated`, se vuelve a hacer `Unlock`.
-- Switch de biometría: ON = KEK tras biometría de hardware, se pide cada vez y la app se bloquea al salir; OFF = KEK guardada sin biometría, la app no se bloquea.
+# Umbela
 
-## Desarrollo
-- Contrato Connect: `proto/v1`. Regenerar: `protoc -I proto --dart_out=lib/gen --connect-dart_out=lib/gen proto/v1/*.proto` (necesita `protoc-gen-dart` de `protoc_plugin` y `protoc-gen-connect-dart` del paquete `connectrpc` en el PATH).
-- Por defecto usa datos mock y el botón de QR empareja un servidor de demostración: `flutter run`. Servidor real: `--dart-define=USE_MOCK=false`.
-- Tor: cliente embebido (paquete `tor`, requiere Rust + cargo-ndk). En emulador: `--dart-define=TOR_EXTERNAL=true` con un SOCKS5 en 127.0.0.1:9050.
-- Transporte: Connect sobre HTTP/1.1 plano dentro del onion, con `dart:io` HttpClient + túnel SOCKS5 (el nombre .onion lo resuelve Tor).
+**Your own photo library on your phone, served from your own computer, only over Tor.**
 
-## Mapa (pestaña Places)
-- **Proveedor:** [OpenFreeMap](https://openfreemap.org), tiles vectoriales con el estilo `liberty` (`https://tiles.openfreemap.org/styles/liberty`). No necesita API key, cuenta ni registro.
-- **Anonimato a través de Tor:** el mapa no usa el cliente HTTP global. `loadTorMapStyle` ([tor_map_style.dart](lib/core/map/tor_map_style.dart)) descarga el estilo, el TileJSON, los sprites y cada tile con `torHttpClient` ([tor_http.dart](lib/core/network/tor_http.dart)): un túnel SOCKS5 hacia el Tor embebido, con el nombre del host sin resolver (el DNS lo hace Tor). Para `https` se hace TLS encima del túnel con un par de sockets en loopback, porque `SecureSocket.secure` no acepta el `TunnelSocket`; el certificado se valida contra el host real. El `.onion` de la fototeca también va por `https`, para tener el intercambio de claves poscuántico (`X25519MLKEM768`); solo para ese host se acepta un certificado autofirmado, que se fija en la primera conexión y se verifica con `Identify` antes de enviar la KEK.
-- **Qué ve OpenFreeMap:** una IP de salida de Tor y las coordenadas de los tiles que se piden (`z/x/y`). No ve tu IP, ni cuenta, ni tus fotos ni sus coordenadas: los marcadores se dibujan en el teléfono con los lugares que da tu servidor. Cloudflare actúa de CDN delante de OpenFreeMap y procesa esas peticiones. Los tiles piden zonas, así que el mapa **no** arranca encuadrando tus fotos: empieza fijo en (0, 0) con zoom 2, que es también el zoom mínimo (con restricción de cámara a ±85° de latitud y ±180° de longitud, para que el mundo no se repita).
-- **Marcadores y agrupación:** cada marcador es la portada de un lugar (celda de ~0,05° ≈ 5 km del servidor). Por nivel de zoom se agrupan en pantalla los lugares a menos de 56 px ([place_clusters.dart](lib/core/map/place_clusters.dart)): alejado se juntan los barrios de una ciudad, al acercar se separan. Un grupo muestra la suma de fotos y la portada del lugar con más.
-- **Toque en un marcador:** por debajo de z15 anima la cámara a z15 (un grupo, a encuadrar sus lugares); desde z15 abre la pantalla del lugar (`/place/:ids`), con las fotos por fecha como un álbum. Fotos sin ubicación (0, 0) no cuentan: no tienen marcador ni salen en el lugar.
-- **Actualizar:** el botón circular de arriba a la derecha vuelve a pedir los lugares y descarta las listas de fotos en caché.
-- **Servidor:** `GetTimeline` acepta `place_id` (ids de `ListPlaces`, varios separados por comas) y devuelve las fotos de esas celdas. Hay que recompilar y reiniciar el servidor para que lo use; uno anterior lo ignora y devuelve todo el timeline.
-- **Modo mock:** no toca la red y dibuja una cuadrícula.
+![Flutter](https://img.shields.io/badge/Flutter-02569B?logo=flutter&logoColor=white)
+![Tor](https://img.shields.io/badge/Tor-Arti%20embedded-7D4698?logo=torproject&logoColor=white)
+![Encryption](https://img.shields.io/badge/AES--256--GCM-Argon2id-success)
+![License](https://img.shields.io/badge/license-AGPL--3.0-blue)
 
-### Licencias y términos del mapa
-- **Sin licencia ni acuerdo que gestionar:** OpenFreeMap es gratuito y sin clave. Sus [términos](https://openfreemap.org/tos/) piden uso legal, no interrumpir el servicio y no extraer datos de forma automatizada, salvo descargas offline (hasta 3 000 tiles y 50 MB por descarga, 4 peticiones en paralelo y un User-Agent propio). Esta app solo pide los tiles que se ven en pantalla, así que encaja; no hay descarga offline. El servicio se da "tal cual", sin garantías, y puede cambiar o cerrar sin aviso.
-- **Atribución obligatoria:** los datos son de OpenStreetMap ([ODbL](https://www.openstreetmap.org/copyright)) y el esquema de OpenMapTiles ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); el estilo Liberty es un fork de OSM Bright/Liberty (BSD 3-Clause el código, CC BY 4.0 el diseño). Por eso el mapa muestra siempre `OpenFreeMap © OpenMapTiles Data from OpenStreetMap`. No quitarla.
-- **Dependencias:** `flutter_map`, `vector_map_tiles` y `latlong2` (licencias permisivas); sus avisos salen en la pantalla de licencias de Flutter.
-- **Tiles que no cambian:** si se cambia de proveedor hay que revisar sus términos y su atribución.
+</div>
+
+---
+
+Umbela is the app for [Umbela Server](https://github.com/UmbelaPhotos/Umbela-Server), a self-hosted, encrypted photo library. You browse your photos from anywhere without opening a port or trusting a cloud. Tor is built into the app, so there is nothing else to install on the phone.
+
+> **Status:** early development (`0.1.0`), photos only (no video yet). The code has not been audited. Keep another copy of your photos.
+
+## Features
+
+| Feature | Description |
+|---|---|
+| **Timeline** | Your photos by date, with favorites and a trash you can restore from. |
+| **Albums, people and places** | Create albums, name the people found in your photos and see them on a map. |
+| **Search** | Search by sentence ("dog on the beach"), filtered by person if you want. The search runs on your server. |
+| **Backup** | Uploads the phone's photos to your server, on Wi-Fi only. |
+| **AI models** | Choose which of your server's models are used and see their results on each photo. |
+| **Several servers** | One profile per server, each with its own keys and Tor bridges. |
+| **Encrypted cache** | What you have already seen loads fast and is stored encrypted. |
+| **Emergency buttons** | Renew the server's credentials, or destroy its keys, from the phone. |
+
+## How to use it
+
+1. Set up [Umbela Server](https://github.com/UmbelaPhotos/Umbela-Server) on your computer.
+2. There, run `umbela-cli pair` and scan the QR code with the app.
+3. Run `umbela-cli start`.
+4. In the app, type the username and password of your Vault.
+
+The first connection can take a while: Tor has to build its circuits.
+
+**If Tor is blocked** where you are, add plain bridges (`IP:port FINGERPRINT`) from the security sheet. `obfs4`, `snowflake` and `meek` are not supported yet.
+
+## Security
+
+| What | How |
+|---|---|
+| **Reaching the server** | Only a paired phone can: Tor v3 client authorization. |
+| **Traffic** | TLS 1.3 with the hybrid post-quantum `X25519MLKEM768`, inside the onion service. |
+| **Server identity** | Before sending your key, the app checks an HMAC made with the secret of the QR over a nonce and the TLS certificate. |
+| **Your password** | Never stored. The app derives a key from it (KEK, Argon2id) and sends it only to unlock. |
+| **Session** | A 10 minute token, kept in memory. |
+| **On the phone** | The KEK and pairing data are in the Android Keystore or iOS Keychain. The cache is encrypted (AES-256-GCM). |
+| **Biometrics** | On: the KEK needs your fingerprint or face, and the app locks when you leave it. Off: it opens without asking and never locks. |
+
+**Limits worth knowing**
+
+- A compromised phone, or one stolen unlocked, is not protected.
+- Tor reads the client authorization key from a plain file in the app's private storage.
+- A photo you share leaves Umbela unencrypted.
+- Screenshots are not blocked.
+
+The full model, for the server and the app, is in the server's [security document](https://github.com/UmbelaPhotos/Umbela-Server/blob/main/docs/security.md).
+
+### Emergency buttons
+
+Both are in the security sheet (your profile picture).
+
+| Button | What happens | Your photos |
+|---|---|---|
+| **Panic: stop server** | The server gets a new `.onion` address and keys, forgets every paired phone and stops. The app erases its cache. To come back, run `pair` and `start` on the server and add it as a new profile. | Kept |
+| **Self-destruct server** | Asks for your username and password. The server destroys the keys of your library and stops, and the app removes the profile. | **Lost for good** |
+
+Destroying keys cannot reach backups or copies of the server's folder, and SSDs or snapshots may keep old data.
+
+## Privacy of the map
+
+The map uses [OpenFreeMap](https://openfreemap.org), with no account or API key, and downloads it **through Tor**. OpenFreeMap (and Cloudflare in front of it) sees a Tor exit address and which areas are requested; it does not see your IP, your photos or their coordinates. The markers are drawn on the phone.
+
+Data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors ([ODbL](https://opendatacommons.org/licenses/odbl/)), schema © [OpenMapTiles](https://openmaptiles.org). The attribution shown on the map must stay.
+
+## Build from source
+
+You need [Flutter](https://flutter.dev) (Dart 3.13 or newer), [Rust](https://rustup.rs) with `cargo-ndk`, the Android SDK and NDK, and `git`, `bash` and `python3`.
+
+```bash
+cargo install cargo-ndk
+
+git clone https://github.com/UmbelaPhotos/Umbela-App
+cd Umbela-App
+tool/sync_tor_plugin.sh      # downloads and patches the Tor plugin, before anything else
+flutter pub get
+flutter run --dart-define=USE_MOCK=false
+```
+
+> **Without `--dart-define=USE_MOCK=false` the app runs with demo data** and never connects to a server.
+
+To build the APKs:
+
+```bash
+flutter build apk --release --split-per-abi --dart-define=USE_MOCK=false
+```
+
+The release build is still signed with the debug key. Set your own signing key in `android/app/build.gradle.kts` before distributing it.
+
+## Development
+
+| Option | Effect |
+|---|---|
+| `--dart-define=USE_MOCK=false` | Connect to a real server. The default is demo data. |
+| `--dart-define=TOR_EXTERNAL=true` | Use a SOCKS5 proxy at `127.0.0.1:9050` instead of the embedded Tor, for example on an emulator. |
+
+```bash
+flutter analyze
+flutter test
+```
+
+The API contract is in `proto/v1` and must be identical to the server's. To regenerate the Dart code (needs `protoc`, `protoc-gen-dart` from the `protoc_plugin` package and `protoc-gen-connect-dart` from the `connectrpc` package):
+
+```bash
+protoc -I proto --dart_out=lib/gen --connect-dart_out=lib/gen proto/v1/*.proto
+```
+
+The code is organized by feature in `lib/features`, with what they share in `lib/core`. [ARCHITECTURE.md](ARCHITECTURE.md) (in Spanish) explains each folder.
+
+The username and password are turned into the KEK exactly like on the server (`kek_deriver.dart` and `DeriveKEK` in Go), so both must change together:
+
+```text
+Argon2id(u32be(len(user)) || user || u32be(len(pass)) || pass, salt)
+user: NFKC and case folded · pass: NFKC · t=3, m=64 MiB, p=4, 32 bytes
+```
+
+## License
+
+Distributed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only).
