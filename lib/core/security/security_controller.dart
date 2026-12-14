@@ -104,7 +104,8 @@ class SecurityController extends AsyncNotifier<SecurityState> {
       id: Profile.newId(),
       name: name.trim(),
       color: color,
-      pairing: pairing,
+      // Without the authorization key: that one only goes to the vault.
+      pairing: PairingData.fromJson(pairing.toJson()),
     );
     await _save(
       _s.copyWith(profiles: [..._s.profiles, profile], activeId: profile.id),
@@ -149,7 +150,7 @@ class SecurityController extends AsyncNotifier<SecurityState> {
 
   Future<Map<String, Uint8List>> _read() async {
     // Nothing saved yet: nothing to read, so no biometric prompt either.
-    if (!_s.profiles.any((p) => p.kekStored)) return _keks = {};
+    if (!_s.profiles.any(_inVault)) return _keks = {};
     final read =
         await ref.read(kekVaultProvider).read(biometric: _s.biometric) ?? {};
     // A KEK saved by the single-server app belongs to the migrated profile.
@@ -167,10 +168,12 @@ class SecurityController extends AsyncNotifier<SecurityState> {
     await vault.write(keks, biometric: _s.biometric);
   }
 
-  Future<void> _setStored(String id, bool stored) async {
+  static bool _inVault(Profile p) => p.kekStored || p.authStored;
+
+  Future<void> _setStored(String id, bool stored, {bool? auth}) async {
     final profiles = [
       for (final p in _s.profiles)
-        p.id == id ? p.copyWith(kekStored: stored) : p,
+        p.id == id ? p.copyWith(kekStored: stored, authStored: auth) : p,
     ];
     await _save(_s.copyWith(profiles: profiles));
   }
@@ -179,14 +182,18 @@ class SecurityController extends AsyncNotifier<SecurityState> {
     String id,
     Uint8List kek, {
     required bool biometric,
+    Uint8List? clientAuth,
   }) async {
     // Switching mode re-saves every profile's KEK in the new storage.
     final keks = await _loaded();
     keks[id] = Uint8List.fromList(kek);
+    if (clientAuth != null) {
+      keks[_authId(id)] = Uint8List.fromList(clientAuth);
+    }
     await _store.saveBiometric(biometric);
     state = AsyncData(_s.copyWith(biometric: biometric));
     await _flush();
-    await _setStored(id, true);
+    await _setStored(id, true, auth: clientAuth == null ? null : true);
   }
 
   /// A copy of [id]'s KEK, or null if none is stored. The first call of a
@@ -195,6 +202,11 @@ class SecurityController extends AsyncNotifier<SecurityState> {
     final kek = (await _loaded())[id];
     return kek == null ? null : Uint8List.fromList(kek);
   }
+
+  /// A copy of [id]'s onion authorization key, kept like its KEK.
+  Future<Uint8List?> readClientAuth(String id) => readKek(_authId(id));
+
+  static String _authId(String id) => 'auth:$id';
 
   static String _cacheId(String id) => 'cache:$id';
 
@@ -227,7 +239,7 @@ class SecurityController extends AsyncNotifier<SecurityState> {
   /// Moves every stored KEK between biometric and plain storage.
   Future<void> setBiometric(bool value) async {
     if (value == _s.biometric) return;
-    if (_s.profiles.any((p) => p.kekStored)) {
+    if (_s.profiles.any(_inVault)) {
       await _loaded();
       state = AsyncData(_s.copyWith(biometric: value));
       await _flush();
@@ -260,9 +272,10 @@ class SecurityController extends AsyncNotifier<SecurityState> {
   Future<void> removeProfile(String id) async {
     final profile = _s.profiles.where((p) => p.id == id).firstOrNull;
     if (profile == null) return;
-    if (profile.kekStored) {
+    if (_inVault(profile)) {
       final keks = await _loaded();
       keks.remove(id)?.fillRange(0, 32, 0);
+      keks.remove(_authId(id))?.fillRange(0, 32, 0);
       keks.remove(_cacheId(id))?.fillRange(0, 32, 0);
       await _flush();
     }

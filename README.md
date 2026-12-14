@@ -52,13 +52,12 @@ The first connection can take a while: Tor has to build its circuits.
 | **Server identity** | Before sending your key, the app checks an HMAC made with the secret of the QR over a nonce and the TLS certificate. |
 | **Your password** | Never stored. The app derives a key from it (KEK, Argon2id) and sends it only to unlock. |
 | **Session** | A 10 minute token, kept in memory. |
-| **On the phone** | The KEK and pairing data are in the Android Keystore or iOS Keychain. The cache is encrypted (AES-256-GCM). |
-| **Biometrics** | On: the KEK needs your fingerprint or face, and the app locks when you leave it. Off: it opens without asking and never locks. |
+| **On the phone** | The KEK, the client authorization key and the pairing data are in the Android Keystore or iOS Keychain. The cache is encrypted (AES-256-GCM). |
+| **Biometrics** | On: the KEK and the client authorization key need your fingerprint, face or screen lock, and the app locks when you leave it. Off: it opens without asking and never locks. |
 
 **Limits worth knowing**
 
 - A compromised phone, or one stolen unlocked, is not protected.
-- Tor reads the client authorization key from a plain file in the app's private storage.
 - A photo you share leaves Umbela unencrypted.
 - Screenshots are not blocked.
 

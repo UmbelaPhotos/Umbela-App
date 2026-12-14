@@ -71,6 +71,9 @@ class _SessionLockState extends ConsumerState<SessionLock>
     ref.read(sessionTokenProvider.notifier).clear();
     ref.read(pendingUnlockProvider.notifier).set(false);
     ref.read(securityProvider.notifier).wipeKeks();
+    for (final p in ref.read(securityProvider).value?.profiles ?? const []) {
+      ref.read(torProxyProvider).forgetOnion(p.pairing.onion);
+    }
     if (!useMock) ref.read(connectClientProvider).close();
     widget.onLocked();
   }

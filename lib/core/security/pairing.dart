@@ -12,9 +12,9 @@ class PairingFormatException implements Exception {
 /// `umbela://pair?onion=<host>.onion&port=<n>&salt=<b64url>&id=<b64url>&auth=<b32>`.
 ///
 /// `auth` is the x25519 private key (base32, no padding) that Tor needs to
-/// reach the onion service (v3 client authorization). Keep it like a secret:
-/// profiles live in the Keychain/Keystore. The KEK itself still needs the
-/// user's name and password.
+/// reach the onion service (v3 client authorization). It is kept with the KEK,
+/// never with the profile. The KEK itself still needs the user's name and
+/// password.
 class PairingData {
   PairingData({
     required this.onion,
@@ -36,7 +36,7 @@ class PairingData {
   final Uint8List identitySecret;
 
   /// x25519 private key that authorizes this phone on the onion service
-  /// (32 bytes). Null only for dev hosts, which have no onion auth.
+  /// (32 bytes). Only set on a freshly scanned QR (dev hosts have none).
   final Uint8List? clientAuth;
 
   String get baseUrl => 'https://$onion:$port';
@@ -126,7 +126,6 @@ class PairingData {
     'port': port,
     'salt': base64Encode(salt),
     'id': base64Encode(identitySecret),
-    if (clientAuth != null) 'auth': base64Encode(clientAuth!),
   });
 
   factory PairingData.fromJson(String json) {
@@ -136,8 +135,6 @@ class PairingData {
       port: m['port'] as int,
       salt: base64Decode(m['salt'] as String),
       identitySecret: base64Decode(m['id'] as String),
-      // Absent in profiles saved before client authorization existed.
-      clientAuth: m['auth'] == null ? null : base64Decode(m['auth'] as String),
     );
   }
 

@@ -33,6 +33,7 @@ class Profile {
     required this.pairing,
     this.imagePath,
     this.kekStored = false,
+    this.authStored = false,
     this.bridges = const [],
   });
 
@@ -48,6 +49,9 @@ class Profile {
   /// Whether the vault holds this profile's KEK.
   final bool kekStored;
 
+  /// Whether the vault holds this profile's onion authorization key.
+  final bool authStored;
+
   /// Tor bridges ("IP:port FINGERPRINT") for this profile. Empty: the
   /// default ones, or none (see SecurityState.defaultBridges).
   final List<String> bridges;
@@ -57,6 +61,7 @@ class Profile {
     ProfileColor? color,
     PairingData? pairing,
     bool? kekStored,
+    bool? authStored,
     List<String>? bridges,
   }) => Profile(
     id: id,
@@ -65,6 +70,7 @@ class Profile {
     pairing: pairing ?? this.pairing,
     imagePath: imagePath,
     kekStored: kekStored ?? this.kekStored,
+    authStored: authStored ?? this.authStored,
     bridges: bridges ?? this.bridges,
   );
 
@@ -74,6 +80,7 @@ class Profile {
     'color': color.name,
     'image': imagePath,
     'kek': kekStored,
+    'auth': authStored,
     'bridges': bridges,
     'pairing': pairing.toJson(),
   };
@@ -84,6 +91,7 @@ class Profile {
     color: ProfileColor.byName(m['color'] as String?),
     imagePath: m['image'] as String?,
     kekStored: m['kek'] == true,
+    authStored: m['auth'] == true,
     bridges: [for (final b in (m['bridges'] as List? ?? const [])) b as String],
     pairing: PairingData.fromJson(m['pairing'] as String),
   );

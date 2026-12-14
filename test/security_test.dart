@@ -93,7 +93,8 @@ void main() {
       expect(d.salt.length, 16);
       expect(d.identitySecret, List.filled(32, 7));
       expect(d.baseUrl, 'https://$onion:8080');
-      expect(PairingData.fromJson(d.toJson()), d);
+      // The authorization key is not saved with the profile.
+      expect(PairingData.fromJson(d.toJson()).clientAuth, isNull);
     });
 
     test('rejects foreign or malformed QRs', () {

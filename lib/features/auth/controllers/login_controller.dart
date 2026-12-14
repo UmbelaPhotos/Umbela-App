@@ -56,6 +56,9 @@ class LoginController extends AsyncNotifier<void> {
 
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
+      final clientAuth = profile == null
+          ? pairing!.clientAuth
+          : await _clientAuth(profile);
       final kek = await ref
           .read(kekDeriverProvider)
           .derive(username.trim(), password, server.salt);
@@ -63,6 +66,7 @@ class LoginController extends AsyncNotifier<void> {
         await _unlock(
           server,
           kek,
+          clientAuth: clientAuth,
           profile: profile,
           // The server accepted the KEK: only now the profile is worth saving.
           onAuthorized: pairing == null
@@ -78,6 +82,7 @@ class LoginController extends AsyncNotifier<void> {
                     created.id,
                     kek,
                     biometric: biometric,
+                    clientAuth: clientAuth,
                   );
                   // The new active profile rebuilt the client: point it at the server again.
                   if (!useMock) {
@@ -113,6 +118,7 @@ class LoginController extends AsyncNotifier<void> {
         await security.forgetKek(profile.id);
         throw LoginException('Enter your password.');
       }
+      final clientAuth = await _clientAuth(profile);
       // The phone has vouched for the user (biometrics, or nothing when they
       // are off): open the app on the cached timeline now, and let Tor and
       // the server catch up behind it.
@@ -123,7 +129,13 @@ class LoginController extends AsyncNotifier<void> {
         var wait = const Duration(seconds: 3);
         while (true) {
           try {
-            await _unlock(profile.pairing, kek, profile: profile, stored: true);
+            await _unlock(
+              profile.pairing,
+              kek,
+              clientAuth: clientAuth,
+              profile: profile,
+              stored: true,
+            );
             break;
           } catch (e) {
             final retry = e is LoginException
@@ -149,6 +161,24 @@ class LoginController extends AsyncNotifier<void> {
     });
   }
 
+  /// From the vault, so it may show the biometric prompt. Null for dev hosts.
+  Future<Uint8List?> _clientAuth(Profile profile) async {
+    final Uint8List? key;
+    try {
+      key = await ref
+          .read(securityProvider.notifier)
+          .readClientAuth(profile.id);
+    } catch (_) {
+      throw LoginException('Could not confirm your identity.');
+    }
+    if (key == null && profile.authStored) {
+      throw LoginException(
+        'This phone lost its server key. Remove the profile and scan the QR code again.',
+      );
+    }
+    return key;
+  }
+
   Future<Profile?> _profile({bool silent = false}) async {
     final s = await ref.read(securityProvider.future);
     if (s.active == null && !silent) {
@@ -163,6 +193,7 @@ class LoginController extends AsyncNotifier<void> {
   Future<void> _unlock(
     PairingData server,
     Uint8List kek, {
+    Uint8List? clientAuth,
     Profile? profile,
     bool stored = false,
     Future<void> Function()? onAuthorized,
@@ -177,8 +208,9 @@ class LoginController extends AsyncNotifier<void> {
         ref.read(connectClientProvider).close();
       }
       await tor.start();
-      final auth = server.clientAuth;
-      if (auth != null) await tor.authorizeOnion(server.onion, auth);
+      if (clientAuth != null) {
+        await tor.authorizeOnion(server.onion, clientAuth);
+      }
       final res = await ref
           .read(authRepositoryProvider)
           .unlock(server: server, kek: kek);

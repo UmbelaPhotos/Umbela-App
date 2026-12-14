@@ -42,6 +42,7 @@ if ! grep -qE '^arti-client = \{[^}]*"keymgr"' "$CARGO"; then
 fi
 
 tool/patch_tor_bridges.sh "$DEST"
+tool/patch_tor_keys.sh "$DEST"
 
 echo "tor plugin @ $SHA ready in $DEST:"
 grep -E '^arti-client' "$CARGO"

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:path_provider/path_provider.dart';
 import 'package:tor/tor.dart';
 
 import 'bridges.dart';
@@ -23,7 +22,7 @@ abstract class TorProxyService {
   /// after [start] and before connecting.
   Future<void> authorizeOnion(String onion, Uint8List privateKey);
 
-  /// Deletes the key [authorizeOnion] stored for [onion].
+  /// Takes back the key [authorizeOnion] gave for [onion].
   Future<void> forgetOnion(String onion);
 
   /// Makes the next [start] connect through [lines] (see [parseBridges]);
@@ -108,19 +107,14 @@ class ArtiTorProxyService implements TorProxyService {
 
   @override
   Future<void> authorizeOnion(String onion, Uint8List privateKey) async {
-    // The plugin keeps Arti's state under <app support>/tor_state.
-    final base = (await getApplicationSupportDirectory()).path;
-    await writeOnionClientAuth(
-      stateDir: '$base/tor_state',
-      onion: onion,
-      privateKey: privateKey,
-    );
+    if (!addOnionKey(onion, privateKey)) {
+      throw StateError('Tor did not accept the onion key.');
+    }
   }
 
   @override
   Future<void> forgetOnion(String onion) async {
-    final base = (await getApplicationSupportDirectory()).path;
-    await deleteOnionClientAuth(stateDir: '$base/tor_state', onion: onion);
+    if (status == TorStatus.connected) removeOnionKey(onion);
   }
 }
 
