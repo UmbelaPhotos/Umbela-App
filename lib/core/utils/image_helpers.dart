@@ -1,6 +1,20 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../app/theme/app_colors.dart';
+
+/// An image to hand to another app.
+XFile shareableImage(Uint8List bytes, [String name = 'photo']) {
+  final png =
+      bytes.length > 4 && bytes[0] == 0x89 && bytes[1] == 0x50; // \x89PNG
+  return XFile.fromData(
+    bytes,
+    mimeType: png ? 'image/png' : 'image/jpeg',
+    name: '$name.${png ? 'png' : 'jpg'}',
+  );
+}
 
 /// Diagonal lavender stripes with a centered icon, shown wherever a photo
 /// has not loaded yet.

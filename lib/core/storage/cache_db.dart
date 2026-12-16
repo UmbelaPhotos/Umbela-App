@@ -5,46 +5,20 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart' show Hmac, sha256;
 import 'package:sqlite3/sqlite3.dart';
 
-/// One SQLCipher database for everything small the app keeps from a server.
-/// The key is a random one that lives in the KekVault (the DEK of this cache,
-/// so changing the server password or the biometric setting never touches the
-/// database). Like the server, it runs in WAL mode and is closed by flushing
-/// the WAL first, so no -wal or -shm file is left next to it.
-class CacheDb {
-  CacheDb(this.file, Uint8List key, List<String> tables)
-    : _hex = _hexKey(key),
-      _tables = tables {
-    file.parent.createSync(recursive: true);
-    try {
-      _db = _open();
-    } catch (_) {
-      // Not a database, or not this key: it is only a cache, start again.
-      _delete();
-      _db = _open();
-    }
-  }
+/// Opens a SQLCipher database in WAL mode and runs [setUp] on it. It only holds
+/// a copy of what the server has: a file that cannot be opened (not this key,
+/// damaged) is deleted and started again.
+Database openCipherDb(File file, Uint8List key, void Function(Database) setUp) {
+  final hex = Hmac(sha256, key)
+      .convert(utf8.encode('db'))
+      .bytes
+      .map((b) => b.toRadixString(16).padLeft(2, '0'))
+      .join();
 
-  final File file;
-  final String _hex;
-  final List<String> _tables;
-  late Database _db;
-  bool _closed = false;
-
-  /// Names read since the last flush, by table: they are marked as used in
-  /// batches, so a screen of thumbnails is not a screen of writes.
-  final _touched = <String, Map<String, int>>{};
-
-  bool get isOpen => !_closed;
-
-  static String _hexKey(Uint8List key) {
-    final bytes = Hmac(sha256, key).convert(utf8.encode('db')).bytes;
-    return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-  }
-
-  Database _open() {
+  Database open() {
     final db = sqlite3.open(file.path);
     try {
-      db.execute("PRAGMA key = \"x'$_hex'\"");
+      db.execute("PRAGMA key = \"x'$hex'\"");
       db.execute('PRAGMA cipher_page_size = 4096');
       // Fails here when the key is wrong.
       db.select('SELECT count(*) FROM sqlite_master');
@@ -52,13 +26,7 @@ class CacheDb {
       db.execute('PRAGMA auto_vacuum = INCREMENTAL');
       db.execute('PRAGMA journal_mode = WAL');
       db.execute('PRAGMA synchronous = NORMAL');
-      for (final t in _tables) {
-        db.execute(
-          'CREATE TABLE IF NOT EXISTS $t ('
-          'name TEXT PRIMARY KEY, data BLOB NOT NULL, used INTEGER NOT NULL)',
-        );
-        db.execute('CREATE INDEX IF NOT EXISTS ${t}_used ON $t (used)');
-      }
+      setUp(db);
       return db;
     } catch (_) {
       db.close();
@@ -66,12 +34,45 @@ class CacheDb {
     }
   }
 
-  void _delete() {
+  file.parent.createSync(recursive: true);
+  try {
+    return open();
+  } catch (_) {
     for (final suffix in ['', '-wal', '-shm']) {
       final f = File('${file.path}$suffix');
       if (f.existsSync()) f.deleteSync();
     }
+    return open();
   }
+}
+
+/// One SQLCipher database for everything small the app keeps from a server.
+/// The key is a random one that lives in the KekVault (the DEK of this cache,
+/// so changing the server password or the biometric setting never touches the
+/// database). Like the server, it runs in WAL mode and is closed by flushing
+/// the WAL first, so no -wal or -shm file is left next to it.
+class CacheDb {
+  CacheDb(this.file, Uint8List key, List<String> tables) {
+    _db = openCipherDb(file, key, (db) {
+      for (final t in tables) {
+        db.execute(
+          'CREATE TABLE IF NOT EXISTS $t ('
+          'name TEXT PRIMARY KEY, data BLOB NOT NULL, used INTEGER NOT NULL)',
+        );
+        db.execute('CREATE INDEX IF NOT EXISTS ${t}_used ON $t (used)');
+      }
+    });
+  }
+
+  final File file;
+  late final Database _db;
+  bool _closed = false;
+
+  /// Names read since the last flush, by table: they are marked as used in
+  /// batches, so a screen of thumbnails is not a screen of writes.
+  final _touched = <String, Map<String, int>>{};
+
+  bool get isOpen => !_closed;
 
   Uint8List? get(String table, String name) {
     if (_closed) return null;

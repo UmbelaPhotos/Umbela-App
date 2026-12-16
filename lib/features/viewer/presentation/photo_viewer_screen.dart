@@ -454,18 +454,8 @@ class _TopBarState extends ConsumerState<_TopBar> {
     _sharing = true;
     try {
       final bytes = await ref.read(photoBytesProvider(widget.photoId).future);
-      final png =
-          bytes.length > 4 && bytes[0] == 0x89 && bytes[1] == 0x50; // \x89PNG
       await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile.fromData(
-              bytes,
-              mimeType: png ? 'image/png' : 'image/jpeg',
-              name: png ? 'photo.png' : 'photo.jpg',
-            ),
-          ],
-        ),
+        ShareParams(files: [shareableImage(bytes)]),
       );
     } catch (_) {
       _toast('Could not share the photo');

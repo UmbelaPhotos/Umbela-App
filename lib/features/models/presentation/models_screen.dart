@@ -1,14 +1,20 @@
+import 'dart:async';
+
+import 'package:connectrpc/connect.dart' show ConnectException;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_icons.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../core/activity.dart';
 import '../../../core/data/models.dart';
+import '../../../core/data/repositories.dart';
 import '../../../core/providers.dart';
 import '../../../core/widgets/common.dart';
 
-/// Which models of the server are in use.
+/// Which models run on this phone.
 class ModelsScreen extends ConsumerStatefulWidget {
   const ModelsScreen({super.key});
 
@@ -19,25 +25,18 @@ class ModelsScreen extends ConsumerStatefulWidget {
 class _ModelsScreenState extends ConsumerState<ModelsScreen> {
   bool _busy = false;
 
-  Future<void> _set(
-    AiModelType type,
-    String modelId, {
-    bool active = true,
-  }) async {
+  Future<void> _change(Future<void> Function(AiRepository ai) change) async {
     if (_busy) return;
     final messenger = ScaffoldMessenger.of(context);
     final container = ProviderScope.containerOf(context);
     setState(() => _busy = true);
     try {
-      await ref
-          .read(aiRepositoryProvider)
-          .setModel(type, modelId, active: active);
+      await change(ref.read(aiRepositoryProvider));
       // Everything the models answer is asked again.
-      container.invalidate(photoDetailsProvider);
-      if (type == AiModelType.search) {
-        container.invalidate(photoSearchProvider);
-      }
-      container.invalidate(aiModelsProvider);
+      container
+        ..invalidate(photoDetailsProvider)
+        ..invalidate(photoSearchProvider)
+        ..invalidate(aiModelsProvider);
       await container.read(aiModelsProvider.future);
     } catch (_) {
       messenger
@@ -50,9 +49,40 @@ class _ModelsScreenState extends ConsumerState<ModelsScreen> {
     }
   }
 
+  /// Apart from [_change]: the rest stays usable while it downloads.
+  Future<void> _download(AiModel model) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(aiRepositoryProvider).downloadModel(model.id);
+      if (mounted) ref.invalidate(aiModelsProvider);
+    } catch (e) {
+      debugPrint('could not download ${model.name}: $e');
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(_why(model, e))));
+    }
+  }
+
+  static String _why(AiModel model, Object e) => switch (e) {
+    StateError() => e.message,
+    ConnectException() =>
+      'Could not download ${model.name}: ${e.code.name}, ${e.message}',
+    TimeoutException() =>
+      'Could not download ${model.name}: the server stopped sending it. '
+          'Try again and it goes on from where it was.',
+    _ => 'Could not download ${model.name}',
+  };
+
   @override
   Widget build(BuildContext context) {
     final models = ref.watch(aiModelsProvider);
+    final downloading = {
+      ...?ref
+          .watch(
+            activityProvider.select((a) => a[Activity.model]?.ids.join(',')),
+          )
+          ?.split(','),
+    };
     Future<void> reload() => reloadProvider(ref, aiModelsProvider);
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -79,6 +109,7 @@ class _ModelsScreenState extends ConsumerState<ModelsScreen> {
             Expanded(
               child: models.when(
                 skipLoadingOnRefresh: true,
+                skipLoadingOnReload: true,
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => ErrorView(error: e, onRetry: reload),
                 data: (list) => PullRefresh(
@@ -86,7 +117,7 @@ class _ModelsScreenState extends ConsumerState<ModelsScreen> {
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
-                    children: _sections(list),
+                    children: _sections(list, downloading),
                   ),
                 ),
               ),
@@ -97,52 +128,52 @@ class _ModelsScreenState extends ConsumerState<ModelsScreen> {
     );
   }
 
-  List<Widget> _sections(List<AiModel> models) {
-    List<AiModel> of(AiModelType type) => [
-      for (final m in models)
-        if (m.type == type) m,
-    ];
-    Widget inUse(AiModelType type, String title) => _InUse(
-      key: ValueKey('in-use-${type.wire}'),
+  List<Widget> _sections(List<AiModel> models, Set<String> downloading) {
+    Widget builtIn(AiModelType type, String title) => _Select(
       title: title,
-      name: of(type).where((m) => m.active).firstOrNull?.name ?? 'Built-in',
+      model: models.where((m) => m.type == type).firstOrNull,
+      downloading: downloading,
+      onDownload: _download,
+      onChanged: _busy
+          ? null
+          : (m, on) => _change((ai) => ai.setModel(m.id, active: on)),
     );
-    Widget switches(AiModelType type) => _Switches(
-      models: of(type),
-      onChanged: _busy ? null : (m, on) => _set(type, m.id, active: on),
+    Widget own(AiModelType type) => _Own(
+      models: [
+        for (final m in models)
+          if (m.type == type) m,
+      ],
+      downloading: downloading,
+      onDownload: _download,
+      onAuto: _busy
+          ? null
+          : (m, on) => _change((ai) => ai.setModel(m.id, active: on)),
+      onRemove: _busy ? null : (m) => _change((ai) => ai.removeModel(m.id)),
     );
     return [
       const SectionTitle('People'),
-      const SizedBox(height: 4),
-      const Text(
-        'Changed on the server with umbela-cli add-ai-model. Doing so '
-        'deletes the people and their names.',
-        style: AppTypography.caption,
-      ),
       const SizedBox(height: 10),
-      inUse(AiModelType.faceDetection, 'Face detection'),
+      builtIn(AiModelType.faceDetection, 'Face detection'),
       const SizedBox(height: 10),
-      inUse(AiModelType.faceEmbedding, 'Face recognition'),
+      builtIn(AiModelType.faceEmbedding, 'Face recognition'),
       const SizedBox(height: 22),
       const SectionTitle('Search'),
       const SizedBox(height: 10),
-      _Select(
-        type: AiModelType.search,
-        title: 'Search model',
-        models: of(AiModelType.search),
-        onSelect: _busy ? null : (id) => _set(AiModelType.search, id),
-      ),
+      builtIn(AiModelType.imageSearch, 'Image search'),
+      const SizedBox(height: 10),
+      builtIn(AiModelType.textSearch, 'Text search'),
       const SizedBox(height: 22),
       const SectionTitle('Detection'),
       const SizedBox(height: 10),
-      switches(AiModelType.detection),
+      own(AiModelType.detection),
       const SizedBox(height: 22),
       const SectionTitle('Classification'),
       const SizedBox(height: 10),
-      switches(AiModelType.classification),
+      own(AiModelType.classification),
       const SizedBox(height: 22),
       const Text(
-        'Models are added on the server with umbela-cli add-ai-model.',
+        'Models are only downloaded over Wi-Fi. Add yours on the server with '
+        'umbela-cli add-ai-model.',
         textAlign: TextAlign.center,
         style: AppTypography.caption,
       ),
@@ -150,90 +181,78 @@ class _ModelsScreenState extends ConsumerState<ModelsScreen> {
   }
 }
 
-/// A model that cannot be changed from the app.
-class _InUse extends StatelessWidget {
-  const _InUse({super.key, required this.title, required this.name});
-
-  final String title;
-  final String name;
-
-  @override
-  Widget build(BuildContext context) => UmbelaCard(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-    child: Row(
-      children: [
-        Expanded(child: Text(title, style: AppTypography.bodyBold)),
-        const SizedBox(width: 10),
-        Flexible(
-          child: Text(
-            name,
-            overflow: TextOverflow.ellipsis,
-            style: AppTypography.caption,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-/// One model of a type is always in use: the bundled one or another.
+/// A bundled model: the default one, or none.
 class _Select extends StatelessWidget {
   const _Select({
-    required this.type,
     required this.title,
-    required this.models,
-    required this.onSelect,
+    required this.model,
+    required this.downloading,
+    required this.onDownload,
+    required this.onChanged,
   });
 
-  final AiModelType type;
   final String title;
-  final List<AiModel> models;
-  final ValueChanged<String>? onSelect;
+  final AiModel? model;
+  final Set<String> downloading;
+  final void Function(AiModel) onDownload;
+  final void Function(AiModel, bool)? onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final selected = models.where((m) => m.active).firstOrNull?.id ?? '';
+    final model = this.model;
+    final on = model?.active ?? false;
     return UmbelaCard(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Text(title, style: AppTypography.bodyBold)),
-          const SizedBox(width: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: AppColors.inputBg,
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                key: ValueKey('select-${type.wire}'),
-                value: selected,
-                isDense: true,
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                borderRadius: BorderRadius.circular(AppRadius.r16),
-                dropdownColor: Colors.white,
-                // Merged: on its own it would drop the app's font.
-                style: DefaultTextStyle.of(context).style
-                    .merge(AppTypography.label),
-                onChanged: onSelect == null
-                    ? null
-                    : (id) {
-                        if (id != null && id != selected) onSelect!(id);
-                      },
-                items: [
-                  const DropdownMenuItem(value: '', child: Text('Built-in')),
-                  for (final m in models)
-                    DropdownMenuItem(
-                      value: m.id,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 140),
-                        child: Text(m.name, overflow: TextOverflow.ellipsis),
+          Text(title, style: AppTypography.bodyBold),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.inputBg,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<bool>(
+                    key: ValueKey('select-${model?.id}'),
+                    value: on,
+                    isDense: true,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    borderRadius: BorderRadius.circular(AppRadius.r16),
+                    dropdownColor: Colors.white,
+                    // Merged: on its own it would drop the app's font.
+                    style: DefaultTextStyle.of(context).style
+                        .merge(AppTypography.label),
+                    onChanged: onChanged == null || model == null
+                        ? null
+                        : (value) {
+                            if (value != null && value != on) {
+                              onChanged!(model, value);
+                            }
+                          },
+                    items: [
+                      DropdownMenuItem(
+                        value: true,
+                        child: Text('${model?.name ?? ''} (default)'),
                       ),
-                    ),
-                ],
+                      const DropdownMenuItem(value: false, child: Text('None')),
+                    ],
+                  ),
+                ),
               ),
-            ),
+              const SizedBox(width: 6),
+              // Turned off, there is nothing to download.
+              if (model != null && on)
+                _Status(
+                  model: model,
+                  downloading: downloading.contains(model.id),
+                  onDownload: onDownload,
+                ),
+            ],
           ),
         ],
       ),
@@ -241,12 +260,72 @@ class _Select extends StatelessWidget {
   }
 }
 
-/// Any number of these models can be on.
-class _Switches extends StatelessWidget {
-  const _Switches({required this.models, required this.onChanged});
+/// Whether the files of a model are on the phone, on their way, or missing.
+class _Status extends StatelessWidget {
+  const _Status({
+    required this.model,
+    required this.downloading,
+    required this.onDownload,
+  });
+
+  final AiModel model;
+  final bool downloading;
+  final void Function(AiModel) onDownload;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 36,
+    child: Center(
+      child: downloading
+          ? const Tooltip(
+              message: 'Downloading',
+              child: SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.stem,
+                ),
+              ),
+            )
+          : model.downloaded
+          ? const Tooltip(
+              message: 'Downloaded',
+              child: Icon(
+                AppIcons.downloaded,
+                size: 20,
+                color: AppColors.torOnline,
+              ),
+            )
+          : IconButton(
+              key: ValueKey('download-${model.id}'),
+              tooltip: 'Download',
+              padding: EdgeInsets.zero,
+              icon: const Icon(
+                AppIcons.download,
+                size: 20,
+                color: AppColors.stem,
+              ),
+              onPressed: () => onDownload(model),
+            ),
+    ),
+  );
+}
+
+/// The models the user added of one type.
+class _Own extends StatelessWidget {
+  const _Own({
+    required this.models,
+    required this.downloading,
+    required this.onDownload,
+    required this.onAuto,
+    required this.onRemove,
+  });
 
   final List<AiModel> models;
-  final void Function(AiModel, bool)? onChanged;
+  final Set<String> downloading;
+  final void Function(AiModel) onDownload;
+  final void Function(AiModel, bool)? onAuto;
+  final void Function(AiModel)? onRemove;
 
   @override
   Widget build(BuildContext context) => UmbelaCard(
@@ -260,23 +339,68 @@ class _Switches extends StatelessWidget {
             child: Text('No models', style: AppTypography.caption),
           ),
         for (final m in models)
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  m.name,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.bodyBold,
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              m.name,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodyBold,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          _Status(
+                            model: m,
+                            downloading: downloading.contains(m.id),
+                            onDownload: onDownload,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (m.downloaded)
+                      IconButton(
+                        key: ValueKey('remove-${m.id}'),
+                        tooltip: 'Remove from phone',
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(
+                          AppIcons.trash,
+                          size: 18,
+                          color: AppColors.stem,
+                        ),
+                        onPressed: onRemove == null ? null : () => onRemove!(m),
+                      ),
+                  ],
                 ),
-              ),
-              Switch(
-                key: ValueKey('switch-model-${m.id}'),
-                value: m.active,
-                activeThumbColor: Colors.white,
-                activeTrackColor: AppColors.bulb,
-                onChanged: onChanged == null ? null : (on) => onChanged!(m, on),
-              ),
-            ],
+                InkWell(
+                  onTap: onAuto == null ? null : () => onAuto!(m, !m.active),
+                  child: Row(
+                    children: [
+                      Checkbox(
+                        key: ValueKey('auto-${m.id}'),
+                        value: m.active,
+                        activeColor: AppColors.bulb,
+                        visualDensity: VisualDensity.compact,
+                        onChanged: onAuto == null
+                            ? null
+                            : (on) => onAuto!(m, on ?? false),
+                      ),
+                      const Text(
+                        'Run on all photos',
+                        style: AppTypography.caption,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
       ],
     ),

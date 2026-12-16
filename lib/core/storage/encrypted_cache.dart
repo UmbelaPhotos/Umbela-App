@@ -60,19 +60,6 @@ class EncryptedCache {
   Future<void> write(String name, List<int> data) =>
       _queue = _queue.then((_) => _write(name, data)).catchError((_) {});
 
-  Future<Object?> readJson(String name) async {
-    final bytes = await read(name);
-    if (bytes == null) return null;
-    try {
-      return jsonDecode(utf8.decode(bytes));
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<void> writeJson(String name, Object? value) =>
-      write(name, utf8.encode(jsonEncode(value)));
-
   Future<int> size() => _queue.then((_) => _size());
 
   Future<void> clear() => _queue = _queue
@@ -167,19 +154,6 @@ class TableCache {
     }
   }
 
-  Future<Object?> readJson(String name) async {
-    final bytes = await read(name);
-    if (bytes == null) return null;
-    try {
-      return jsonDecode(utf8.decode(bytes));
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<void> writeJson(String name, Object? value) =>
-      write(name, utf8.encode(jsonEncode(value)));
-
   Future<int> size() async {
     try {
       return _total ??= _db.total(_table);
@@ -196,10 +170,10 @@ class TableCache {
   }
 }
 
-/// Everything the app keeps from a server, for one profile, on disk and
-/// encrypted. The small things (and the thumbnails, which are 4 to 9 KB) live
-/// in one SQLCipher database; the 1080 px images are encrypted files. Each part
-/// has its own cap so one cannot push out another.
+/// The images and map tiles the app keeps, for one profile, on disk and
+/// encrypted. The thumbnails (4 to 9 KB) and the tiles live in one SQLCipher
+/// database; the 1080 px images are encrypted files. Each part has its own cap so one cannot
+/// push out the other.
 class AppCache {
   AppCache(Directory base, Uint8List key)
     : _db = CacheDb(File('${base.path}/cache.db'), key, _tables),
@@ -209,24 +183,18 @@ class AppCache {
         maxBytes: 500 << 20,
       ) {
     thumbs = TableCache(_db, 'thumbs', maxBytes: 500 << 20);
-    timeline = TableCache(_db, 'timeline', maxBytes: 250 << 20);
-    data = TableCache(_db, 'data', maxBytes: 100 << 20);
+    tiles = TableCache(_db, 'tiles', maxBytes: 50 << 20);
   }
 
-  static const _tables = ['thumbs', 'timeline', 'data'];
+  static const _tables = ['thumbs', 'tiles'];
   static final _open = <String, AppCache>{};
 
   final CacheDb _db;
   late final TableCache thumbs;
+  late final TableCache tiles;
 
   /// The 1080 px versions of the photos that were opened.
   final EncryptedCache inter;
-
-  /// The month buckets and the photos of each month.
-  late final TableCache timeline;
-
-  /// Lists and details, as JSON.
-  late final TableCache data;
 
   String? _id;
 
@@ -258,15 +226,11 @@ class AppCache {
   }
 
   Future<int> size() async =>
-      await thumbs.size() +
-      await timeline.size() +
-      await data.size() +
-      await inter.size();
+      await thumbs.size() + await tiles.size() + await inter.size();
 
   Future<void> clear() async {
     await thumbs.clear();
-    await timeline.clear();
-    await data.clear();
+    await tiles.clear();
     await inter.clear();
   }
 }

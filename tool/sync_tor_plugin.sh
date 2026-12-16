@@ -43,6 +43,7 @@ fi
 
 tool/patch_tor_bridges.sh "$DEST"
 tool/patch_tor_keys.sh "$DEST"
+tool/sync_map_plugin.sh
 
 echo "tor plugin @ $SHA ready in $DEST:"
 grep -E '^arti-client' "$CARGO"

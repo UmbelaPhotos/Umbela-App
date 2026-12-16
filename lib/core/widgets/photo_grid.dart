@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_icons.dart';
 import '../data/models.dart';
 import 'photo_thumb.dart';
 
@@ -115,10 +116,20 @@ double chunkExtent(List<JustifiedRow> chunk) =>
     chunk.fold(0.0, (h, r) => h + r.height + masonryGap);
 
 class JustifiedGrid extends StatelessWidget {
-  const JustifiedGrid({super.key, required this.rows, required this.onTap});
+  const JustifiedGrid({
+    super.key,
+    required this.rows,
+    required this.onTap,
+    this.onLongPress,
+    this.selected = const {},
+  });
 
   final List<JustifiedRow> rows;
   final void Function(Photo) onTap;
+  final void Function(Photo)? onLongPress;
+
+  /// The ids of the photos picked.
+  final Set<String> selected;
 
   @override
   Widget build(BuildContext context) {
@@ -140,7 +151,12 @@ class JustifiedGrid extends StatelessWidget {
                       child: GestureDetector(
                         key: ValueKey('photo-${r.photos[i].id}'),
                         onTap: () => onTap(r.photos[i]),
-                        child: PhotoThumb(r.photos[i]),
+                        onLongPress: onLongPress == null
+                            ? null
+                            : () => onLongPress!(r.photos[i]),
+                        child: selected.contains(r.photos[i].id)
+                            ? _Picked(PhotoThumb(r.photos[i]))
+                            : PhotoThumb(r.photos[i]),
                       ),
                     ),
                   ],
@@ -151,6 +167,37 @@ class JustifiedGrid extends StatelessWidget {
       ],
     );
   }
+}
+
+/// A photo of the selection: framed, with a check.
+class _Picked extends StatelessWidget {
+  const _Picked(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      child,
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.deep.withValues(alpha: 0.25),
+          border: Border.all(color: AppColors.deep, width: 3),
+          borderRadius: BorderRadius.circular(photoRadius),
+        ),
+      ),
+      const Positioned(
+        top: 6,
+        right: 6,
+        child: CircleAvatar(
+          radius: 10,
+          backgroundColor: AppColors.deep,
+          child: Icon(AppIcons.check, size: 13, color: Colors.white),
+        ),
+      ),
+    ],
+  );
 }
 
 /// Date-grouped masonry, as slivers so it can sit inside any scroll view.

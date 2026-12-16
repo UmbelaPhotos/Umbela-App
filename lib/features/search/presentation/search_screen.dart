@@ -190,9 +190,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     }
     final ids = _with.where((id) => people.any((p) => p.id == id)).toList()
       ..sort();
+    final hasTextModel =
+        ref
+            .watch(aiModelsProvider)
+            .value
+            ?.any(
+              (m) =>
+                  m.type == AiModelType.textSearch && m.active && m.downloaded,
+            ) ??
+        false;
     return CustomScrollView(
       slivers: [
-        if (r.isEmpty && _asked != query.trim())
+        if (r.isEmpty && (!hasTextModel || _asked != query.trim()))
           const SliverToBoxAdapter(child: _Hint('No results')),
         if (r.people.isNotEmpty)
           SliverToBoxAdapter(
@@ -270,7 +279,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ),
           ...timelineSlivers(r.photos, (p) => openPhoto(context, p, r.photos)),
         ],
-        ..._found(context, query.trim(), ids, people),
+        if (hasTextModel) ..._found(context, query.trim(), ids, people),
         const SliverToBoxAdapter(child: SizedBox(height: 30)),
       ],
     );
@@ -294,11 +303,16 @@ class _Found extends ConsumerWidget {
               child: Center(child: CircularProgressIndicator()),
             ),
           ),
-          error: (_, _) => SliverToBoxAdapter(
+          error: (e, _) => SliverToBoxAdapter(
             child: Center(
               child: TextButton(
                 onPressed: () => ref.invalidate(search),
-                child: const Text('Search failed. Retry'),
+                child: Text(
+                  e is StateError
+                      ? '${e.message}\nRetry'
+                      : 'Search failed. Retry',
+                  textAlign: TextAlign.center,
+                ),
               ),
             ),
           ),

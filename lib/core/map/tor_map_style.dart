@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
@@ -15,11 +16,12 @@ const mapStyleUrl = 'https://tiles.openfreemap.org/styles/liberty';
 /// Reads a MapLibre style and everything it points to (TileJSON, sprites,
 /// tiles) through Tor. `StyleReader` from vector_map_tiles is not used: it
 /// fetches with the global `http.get`, straight from this device's IP.
-Future<Style> loadTorMapStyle(TorProxyService tor) async {
-  if (tor.status != TorStatus.connected) await tor.start();
-  final client = IOClient(torHttpClient(tor));
+/// The style and sprites are kept in [dir], so the map draws before Tor is up.
+/// The tiles are not: they go in [TileStorage], encrypted.
+Future<Style> loadTorMapStyle(TorProxyService tor, Directory dir) async {
+  final cache = _MapCache(tor, dir);
 
-  final style = jsonDecode(await _getText(client, mapStyleUrl));
+  final style = _json(await cache.get(mapStyleUrl));
   if (style is! Map<String, dynamic> || style['sources'] is! Map) {
     throw FormatException('not a map style: $mapStyleUrl');
   }
@@ -28,14 +30,27 @@ Future<Style> loadTorMapStyle(TorProxyService tor) async {
   for (final MapEntry(:key, :value) in (style['sources'] as Map).entries) {
     if (value is! Map || value['type'] != 'vector') continue;
     final url = value['url'];
-    final source = url is String
-        ? jsonDecode(await _getText(client, url)) as Map
-        : value;
+    var source = value;
+    Future<Map>? fresh;
+    if (url is String) {
+      final saved = await cache.read(url);
+      source = _json(saved ?? await cache.refresh(url)) as Map;
+      if (saved != null) {
+        fresh = cache
+            .refresh(url)
+            .then((bytes) => _json(bytes) as Map)
+            .onError((_, _) => source);
+      }
+    }
     final tiles = source['tiles'];
     if (tiles is! List || tiles.isEmpty) continue;
-    providers[key as String] = TorTileProvider(
-      client: client,
-      urlTemplate: tiles.first as String,
+    // The tile URL is versioned, so a saved one may be gone.
+    final template = (fresh ?? Future.value(source)).then(
+      (s) => (s['tiles'] as List).first as String,
+    )..ignore();
+    providers[key as String] = _TorTileProvider(
+      cache: cache,
+      urlTemplate: template,
       minimumZoom: source['minzoom'] as int? ?? 0,
       maximumZoom: source['maxzoom'] as int? ?? 14,
     );
@@ -46,9 +61,9 @@ Future<Style> loadTorMapStyle(TorProxyService tor) async {
   final sprite = style['sprite'];
   if (sprite is String && sprite.isNotEmpty) {
     try {
-      final index = jsonDecode(await _getText(client, '$sprite.json'));
+      final index = _json(await cache.get('$sprite.json'));
       sprites = SpriteStyle(
-        atlasProvider: () => _getBytes(client, '$sprite.png'),
+        atlasProvider: () => cache.get('$sprite.png'),
         index: SpriteIndexReader().read(index),
       );
     } catch (_) {
@@ -63,16 +78,16 @@ Future<Style> loadTorMapStyle(TorProxyService tor) async {
   );
 }
 
-class TorTileProvider extends VectorTileProvider {
-  TorTileProvider({
-    required this.client,
+class _TorTileProvider extends VectorTileProvider {
+  _TorTileProvider({
+    required this.cache,
     required this.urlTemplate,
     required this.minimumZoom,
     required this.maximumZoom,
   });
 
-  final http.Client client;
-  final String urlTemplate;
+  final _MapCache cache;
+  final Future<String> urlTemplate;
   @override
   final int minimumZoom;
   @override
@@ -82,12 +97,13 @@ class TorTileProvider extends VectorTileProvider {
 
   @override
   Future<Uint8List> provide(TileIdentity tile) async {
-    final url = urlTemplate
-        .replaceAll('{z}', '${tile.z}')
-        .replaceAll('{x}', '${tile.x}')
-        .replaceAll('{y}', '${tile.y}');
     try {
-      final res = await client.get(Uri.parse(url));
+      final url = (await urlTemplate)
+          .replaceAll('{z}', '${tile.z}')
+          .replaceAll('{x}', '${tile.x}')
+          .replaceAll('{y}', '${tile.y}');
+      await cache.connect();
+      final res = await cache.client.get(Uri.parse(url));
       if (res.statusCode == 200) return res.bodyBytes;
       throw ProviderException(
         message: 'HTTP ${res.statusCode}: $url',
@@ -105,8 +121,51 @@ class TorTileProvider extends VectorTileProvider {
   }
 }
 
-Future<String> _getText(http.Client client, String url) async =>
-    utf8.decode(await _getBytes(client, url));
+class _MapCache {
+  _MapCache(this.tor, this.dir) : client = IOClient(torHttpClient(tor));
+
+  final TorProxyService tor;
+  final Directory dir;
+  final http.Client client;
+
+  Future<void> connect() async {
+    if (tor.status != TorStatus.connected) await tor.start();
+  }
+
+  File _file(String name) => File('${dir.path}/${Uri.encodeComponent(name)}');
+
+  Future<Uint8List?> read(String name) async {
+    final file = _file(name);
+    return await file.exists() ? file.readAsBytes() : null;
+  }
+
+  Future<void> write(String name, Uint8List bytes) async {
+    try {
+      await dir.create(recursive: true);
+      final path = _file(name).path;
+      await (await File('$path.tmp').writeAsBytes(bytes)).rename(path);
+    } on FileSystemException {
+      // The map works without the cache.
+    }
+  }
+
+  Future<Uint8List> refresh(String url) async {
+    await connect();
+    final bytes = await _getBytes(client, url);
+    await write(url, bytes);
+    return bytes;
+  }
+
+  /// The saved copy if there is one, refreshed behind for the next time.
+  Future<Uint8List> get(String url) async {
+    final saved = await read(url);
+    if (saved == null) return refresh(url);
+    refresh(url).ignore();
+    return saved;
+  }
+}
+
+dynamic _json(Uint8List bytes) => jsonDecode(utf8.decode(bytes));
 
 Future<Uint8List> _getBytes(http.Client client, String url) async {
   final res = await client.get(Uri.parse(url));

@@ -33,26 +33,28 @@ class UmbelaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shape = BorderRadius.circular(radius);
-    return Material(
-      color: Colors.white,
-      borderRadius: shape,
-      child: InkWell(
+    // The shadow goes outside: inside the Material it would be cut to its box.
+    return DecoratedBox(
+      decoration: BoxDecoration(
         borderRadius: shape,
-        onTap: onTap,
-        child: Ink(
-          padding: padding,
-          decoration: BoxDecoration(
-            borderRadius: shape,
-            border: Border.all(color: AppColors.cardBorder),
-            boxShadow: const [
-              BoxShadow(
-                color: AppColors.shadow,
-                blurRadius: 14,
-                offset: Offset(0, 4),
-              ),
-            ],
+        boxShadow: const [
+          BoxShadow(
+            color: AppColors.shadow,
+            blurRadius: 14,
+            offset: Offset(0, 4),
           ),
-          child: child,
+        ],
+      ),
+      child: Material(
+        color: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: shape,
+          side: const BorderSide(color: AppColors.cardBorder),
+        ),
+        child: InkWell(
+          customBorder: RoundedRectangleBorder(borderRadius: shape),
+          onTap: onTap,
+          child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
         ),
       ),
     );
@@ -478,12 +480,16 @@ class ErrorView extends StatelessWidget {
   }
 }
 
-/// Reloads a [FutureProvider] and waits for the result, swallowing the error
-/// (the screen shows it).
+/// Syncs, reloads a [FutureProvider] and waits for the result, swallowing the
+/// errors (the screen shows what there is).
 Future<void> reloadProvider<T>(
   WidgetRef ref,
   FutureProvider<T> provider,
 ) async {
+  try {
+    await (await ref.read(libraryProvider.future))?.sync();
+  } catch (_) {}
+  if (!ref.context.mounted) return;
   ref.invalidate(provider);
   try {
     await ref.read(provider.future);

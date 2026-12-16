@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_colors.dart';
+import '../../../core/data/models.dart';
+import '../../../core/providers.dart';
 import '../../../core/timeline/timeline_controller.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/photo_grid.dart';
@@ -205,9 +207,19 @@ class _EntryView extends StatelessWidget {
       case EntryKind.chunk:
         child = Padding(
           padding: const EdgeInsets.symmetric(horizontal: timelineSideInset),
-          child: JustifiedGrid(
-            rows: entry.rows,
-            onTap: (p) => openPhoto(context, p),
+          child: Consumer(
+            builder: (context, ref, _) {
+              final selected = ref.watch(selectionProvider);
+              void toggle(Photo p) =>
+                  ref.read(selectionProvider.notifier).toggle(p.id);
+              return JustifiedGrid(
+                rows: entry.rows,
+                selected: selected,
+                // While selecting, a tap picks too.
+                onTap: selected.isEmpty ? (p) => openPhoto(context, p) : toggle,
+                onLongPress: toggle,
+              );
+            },
           ),
         );
       case EntryKind.placeholder:

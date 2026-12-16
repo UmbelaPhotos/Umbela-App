@@ -4,12 +4,11 @@
 //
 
 import "package:connectrpc/connect.dart" as connect;
-
 import "auth.pb.dart" as v1auth;
 import "auth.connect.spec.dart" as specs;
 
-extension type AuthServiceClient(connect.Transport _transport) {
-  /// Prueba la posesión del secreto del servidor (QR)[cite: 11]
+extension type AuthServiceClient (connect.Transport _transport) {
+  /// Prueba la posesión del secreto del servidor (QR)
   Future<v1auth.IdentifyResponse> identify(
     v1auth.IdentifyRequest input, {
     connect.Headers? headers,
@@ -27,16 +26,16 @@ extension type AuthServiceClient(connect.Transport _transport) {
     );
   }
 
-  /// Entrega la KEK, desbloquea la RAM y genera el token de sesión[cite: 11]
-  Future<v1auth.UnlockResponse> unlock(
-    v1auth.UnlockRequest input, {
+  /// Número al azar que la app firma para entrar
+  Future<v1auth.ChallengeResponse> challenge(
+    v1auth.ChallengeRequest input, {
     connect.Headers? headers,
     connect.AbortSignal? signal,
     Function(connect.Headers)? onHeader,
     Function(connect.Headers)? onTrailer,
   }) {
     return connect.Client(_transport).unary(
-      specs.AuthService.unlock,
+      specs.AuthService.challenge,
       input,
       signal: signal,
       headers: headers,
@@ -45,34 +44,16 @@ extension type AuthServiceClient(connect.Transport _transport) {
     );
   }
 
-  /// Consulta el estado del Vault y la expiración del token
-  Future<v1auth.GetStatusResponse> getStatus(
-    v1auth.GetStatusRequest input, {
+  /// Comprueba la firma y entrega el token de sesión
+  Future<v1auth.LoginResponse> login(
+    v1auth.LoginRequest input, {
     connect.Headers? headers,
     connect.AbortSignal? signal,
     Function(connect.Headers)? onHeader,
     Function(connect.Headers)? onTrailer,
   }) {
     return connect.Client(_transport).unary(
-      specs.AuthService.getStatus,
-      input,
-      signal: signal,
-      headers: headers,
-      onHeader: onHeader,
-      onTrailer: onTrailer,
-    );
-  }
-
-  /// Fuerza el bloqueo inmediato del Vault y destruye tokens en RAM
-  Future<v1auth.LockResponse> lock(
-    v1auth.LockRequest input, {
-    connect.Headers? headers,
-    connect.AbortSignal? signal,
-    Function(connect.Headers)? onHeader,
-    Function(connect.Headers)? onTrailer,
-  }) {
-    return connect.Client(_transport).unary(
-      specs.AuthService.lock,
+      specs.AuthService.login,
       input,
       signal: signal,
       headers: headers,
@@ -91,24 +72,6 @@ extension type AuthServiceClient(connect.Transport _transport) {
   }) {
     return connect.Client(_transport).unary(
       specs.AuthService.shutdown,
-      input,
-      signal: signal,
-      headers: headers,
-      onHeader: onHeader,
-      onTrailer: onTrailer,
-    );
-  }
-
-  /// Autodestrucción: borra las llaves de la bóveda, las fotos ya no se pueden recuperar
-  Future<v1auth.SelfDestructResponse> selfDestruct(
-    v1auth.SelfDestructRequest input, {
-    connect.Headers? headers,
-    connect.AbortSignal? signal,
-    Function(connect.Headers)? onHeader,
-    Function(connect.Headers)? onTrailer,
-  }) {
-    return connect.Client(_transport).unary(
-      specs.AuthService.selfDestruct,
       input,
       signal: signal,
       headers: headers,

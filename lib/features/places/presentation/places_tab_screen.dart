@@ -93,7 +93,7 @@ class _PlacesTabScreenState extends ConsumerState<PlacesTabScreen> {
             Positioned.fill(
               child: style == null
                   ? const CustomPaint(painter: GridMapPainter())
-                  : _TileMap(style, list),
+                  : _TileMap(style, ref.watch(tileStorageProvider), list),
             ),
             const Positioned(
               top: 0,
@@ -197,8 +197,9 @@ const _openZoom = 15.0;
 const _worldZoom = 2.0;
 
 class _TileMap extends StatefulWidget {
-  const _TileMap(this.style, this.places);
+  const _TileMap(this.style, this.storage, this.places);
   final Style style;
+  final ByteStorage storage;
   final List<Place> places;
 
   @override
@@ -327,6 +328,7 @@ class _TileMapState extends State<_TileMap>
       children: [
         VectorTileLayer(
           theme: widget.style.theme,
+          storage: widget.storage,
           sprites: widget.style.sprites,
           tileProviders: widget.style.providers,
           // Tor is slow: draw coarser tiles while the right ones arrive.

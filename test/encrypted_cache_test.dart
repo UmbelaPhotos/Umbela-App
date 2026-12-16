@@ -73,18 +73,13 @@ void main() {
     expect(await cache.size(), lessThanOrEqualTo(12000));
   });
 
-  test('clear removes everything and json round-trips', () async {
+  test('clear removes everything', () async {
     final cache = open();
-    await cache.writeJson('j', {
-      'a': [1, 2],
-    });
-    expect(await cache.readJson('j'), {
-      'a': [1, 2],
-    });
+    await cache.write('j', [1, 2]);
     expect(await cache.size(), greaterThan(0));
     await cache.clear();
     expect(await cache.size(), 0);
-    expect(await cache.readJson('j'), isNull);
+    expect(await cache.read('j'), isNull);
   });
 }
 
@@ -101,7 +96,6 @@ void tableTests() {
       () async {
     final a = open();
     await a.thumbs.write('p1', [1, 2, 3]);
-    await a.data.writeJson('list', {'a': 1});
     await a.thumbs.read('p1');
     a.close();
     expect(File('${dir.path}/cache.db-wal').existsSync(), isFalse);
@@ -109,7 +103,6 @@ void tableTests() {
     final b = open();
     addTearDown(b.close);
     expect(await b.thumbs.read('p1'), [1, 2, 3]);
-    expect(await b.data.readJson('list'), {'a': 1});
     expect(await b.thumbs.read('nope'), isNull);
   });
 

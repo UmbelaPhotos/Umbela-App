@@ -49,3 +49,4 @@ app.*.map.json
 
 # Tor plugin cloned and patched by tool/sync_tor_plugin.sh
 third_party/tor/
+third_party/vector_map_tiles/

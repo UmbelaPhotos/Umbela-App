@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:photo_manager/photo_manager.dart';
+
+import '../data/repositories.dart' show PhotoVersions;
 
 /// One photo of the phone's gallery.
 class GalleryPhoto {
@@ -11,6 +14,7 @@ class GalleryPhoto {
     required this.takenAt,
     required this.filename,
     required this.file,
+    required this.versions,
   });
   final String id;
   final DateTime takenAt;
@@ -18,6 +22,9 @@ class GalleryPhoto {
 
   /// The original file, or null when the system cannot give it (iCloud only).
   final Future<File?> Function() file;
+
+  /// The thumbnail, the 1080 px version and what the system knows of it.
+  final Future<PhotoVersions> Function() versions;
 }
 
 /// The phone's own photos. A seam so tests do not need a real gallery.
@@ -36,9 +43,20 @@ class PhotoManagerGallery implements Gallery {
   final _changes = StreamController<void>.broadcast();
   bool _watching = false;
 
+  static const _thumbWidth = 320;
+  static const _interWidth = 1080;
+
   @override
   Future<bool> requestAccess() async {
-    final p = await PhotoManager.requestPermissionExtend();
+    final p = await PhotoManager.requestPermissionExtend(
+      requestOption: const PermissionRequestOption(
+        androidPermission: AndroidPermission(
+          type: RequestType.image,
+          // Without it Android hides where the photos were taken.
+          mediaLocation: true,
+        ),
+      ),
+    );
     return p.hasAccess;
   }
 
@@ -78,11 +96,51 @@ class PhotoManagerGallery implements Gallery {
             takenAt: a.createDateTime,
             filename: a.title ?? '${a.id}.jpg',
             file: () => a.originFile,
+            versions: () => _versions(a),
           ),
         );
       }
     }
     return out;
+  }
+
+  static Future<PhotoVersions> _versions(AssetEntity a) async {
+    final width = a.orientatedWidth, height = a.orientatedHeight;
+    final place = await a.latlngAsync();
+    return PhotoVersions(
+      thumb: await _scaled(a, _thumbWidth, 50),
+      inter: await _scaled(a, _interWidth, 80),
+      width: width,
+      height: height,
+      latitude: place?.latitude ?? 0,
+      longitude: place?.longitude ?? 0,
+    );
+  }
+
+  /// A JPEG [width] wide, or less when the original is narrower.
+  static Future<Uint8List> _scaled(
+    AssetEntity a,
+    int width,
+    int quality,
+  ) async {
+    final original = a.orientatedWidth;
+    final target = original > 0 && original < width ? original : width;
+    final size = ThumbnailSize(
+      target,
+      original > 0 ? (a.orientatedHeight * target / original).round() : target,
+    );
+    final bytes = await a.thumbnailDataWithOption(
+      Platform.isIOS
+          ? ThumbnailOption.ios(
+              size: size,
+              quality: quality,
+              deliveryMode: DeliveryMode.highQualityFormat,
+              resizeMode: ResizeMode.exact,
+            )
+          : ThumbnailOption(size: size, quality: quality),
+    );
+    if (bytes == null) throw StateError('Could not read ${a.title ?? a.id}.');
+    return bytes;
   }
 }
 

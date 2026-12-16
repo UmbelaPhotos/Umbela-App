@@ -23,31 +23,23 @@ export 'auth.pb.dart';
 abstract class AuthServiceBase extends $pb.GeneratedService {
   $async.Future<$0.IdentifyResponse> identify(
       $pb.ServerContext ctx, $0.IdentifyRequest request);
-  $async.Future<$0.UnlockResponse> unlock(
-      $pb.ServerContext ctx, $0.UnlockRequest request);
-  $async.Future<$0.GetStatusResponse> getStatus(
-      $pb.ServerContext ctx, $0.GetStatusRequest request);
-  $async.Future<$0.LockResponse> lock(
-      $pb.ServerContext ctx, $0.LockRequest request);
+  $async.Future<$0.ChallengeResponse> challenge(
+      $pb.ServerContext ctx, $0.ChallengeRequest request);
+  $async.Future<$0.LoginResponse> login(
+      $pb.ServerContext ctx, $0.LoginRequest request);
   $async.Future<$0.ShutdownResponse> shutdown(
       $pb.ServerContext ctx, $0.ShutdownRequest request);
-  $async.Future<$0.SelfDestructResponse> selfDestruct(
-      $pb.ServerContext ctx, $0.SelfDestructRequest request);
 
   $pb.GeneratedMessage createRequest($core.String methodName) {
     switch (methodName) {
       case 'Identify':
         return $0.IdentifyRequest();
-      case 'Unlock':
-        return $0.UnlockRequest();
-      case 'GetStatus':
-        return $0.GetStatusRequest();
-      case 'Lock':
-        return $0.LockRequest();
+      case 'Challenge':
+        return $0.ChallengeRequest();
+      case 'Login':
+        return $0.LoginRequest();
       case 'Shutdown':
         return $0.ShutdownRequest();
-      case 'SelfDestruct':
-        return $0.SelfDestructRequest();
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }
@@ -58,16 +50,12 @@ abstract class AuthServiceBase extends $pb.GeneratedService {
     switch (methodName) {
       case 'Identify':
         return identify(ctx, request as $0.IdentifyRequest);
-      case 'Unlock':
-        return unlock(ctx, request as $0.UnlockRequest);
-      case 'GetStatus':
-        return getStatus(ctx, request as $0.GetStatusRequest);
-      case 'Lock':
-        return lock(ctx, request as $0.LockRequest);
+      case 'Challenge':
+        return challenge(ctx, request as $0.ChallengeRequest);
+      case 'Login':
+        return login(ctx, request as $0.LoginRequest);
       case 'Shutdown':
         return shutdown(ctx, request as $0.ShutdownRequest);
-      case 'SelfDestruct':
-        return selfDestruct(ctx, request as $0.SelfDestructRequest);
       default:
         throw $core.ArgumentError('Unknown method: $methodName');
     }

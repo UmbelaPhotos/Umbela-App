@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:umbela_app/app/app.dart';
 import 'package:umbela_app/core/data/mock_repositories.dart';
 import 'package:umbela_app/core/data/models.dart';
-import 'package:umbela_app/core/data/repositories.dart';
 import 'package:umbela_app/core/security/pairing.dart';
 import 'package:umbela_app/core/providers.dart';
 import 'package:umbela_app/core/security/profile.dart';
@@ -29,39 +28,17 @@ class FastDeriver implements KekDeriver {
   ) async => Uint8List.fromList(List.filled(32, password.length));
 }
 
-/// The server is unreachable for the first [failures] unlock attempts.
+/// The server is unreachable for the first [failures] attempts.
 class FlakyAuth extends MockAuthRepository {
   FlakyAuth(this.failures);
   int failures;
   int attempts = 0;
 
   @override
-  Future<UnlockResult> unlock({
-    required PairingData server,
-    required Uint8List kek,
-  }) async {
+  Future<void> identify(PairingData server) async {
     attempts++;
     if (failures-- > 0) throw ConnectException(Code.unavailable, 'tor');
-    return super.unlock(server: server, kek: kek);
-  }
-}
-
-/// Every unlock gives a new token that lasts [lifetime].
-class ShortSessionAuth extends MockAuthRepository {
-  ShortSessionAuth(this.lifetime);
-  final Duration lifetime;
-  int unlocks = 0;
-
-  @override
-  Future<UnlockResult> unlock({
-    required PairingData server,
-    required Uint8List kek,
-  }) async {
-    unlocks++;
-    return UnlockResult(
-      'token-$unlocks',
-      expiresAt: DateTime.now().add(lifetime),
-    );
+    return super.identify(server);
   }
 }
 
@@ -188,10 +165,10 @@ void main() {
 
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
-    expect(h.container.read(sessionTokenProvider), isNull);
+    expect(h.container.read(unlockedProvider), isFalse);
 
     await _login(tester);
-    expect(h.container.read(sessionTokenProvider), isNotNull);
+    expect(h.container.read(unlockedProvider), isTrue);
   });
 
   testWidgets('pair, log in: KEK is stored behind biometrics by default', (
@@ -290,9 +267,9 @@ void main() {
     // Delete asks first; cancelling keeps the viewer open.
     await tester.tap(find.byKey(const ValueKey('viewer-more')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PopupMenuItem<String>, 'Delete'));
+    await tester.tap(find.widgetWithText(PopupMenuItem<String>, 'Move to trash'));
     await tester.pumpAndSettle();
-    expect(find.text('Delete this photo?'), findsOneWidget);
+    expect(find.text('Move this photo to the trash?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('viewer-more')), findsOneWidget);
@@ -300,7 +277,7 @@ void main() {
     // Confirming deletes it and leaves the viewer.
     await tester.tap(find.byKey(const ValueKey('viewer-more')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PopupMenuItem<String>, 'Delete'));
+    await tester.tap(find.widgetWithText(PopupMenuItem<String>, 'Move to trash'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('confirm-delete')));
     await tester.pumpAndSettle();
@@ -450,7 +427,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('confirm-remove-profile')));
     await tester.pumpAndSettle();
-    expect(h.container.read(sessionTokenProvider), isNull);
+    expect(h.container.read(unlockedProvider), isFalse);
     expect(h.vault.kek, isNull);
     expect(find.text('Scan QR'), findsOneWidget);
   });
@@ -468,7 +445,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('sheet-switch-profile')));
     await tester.pumpAndSettle();
-    expect(h.container.read(sessionTokenProvider), isNull);
+    expect(h.container.read(unlockedProvider), isFalse);
     expect(find.byKey(const ValueKey('profile-row')), findsOneWidget);
     expect(find.text('Today'), findsNothing);
 
@@ -499,7 +476,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 1));
     expect(h.vault.reads, reads);
     expect(h.container.read(securityProvider).value!.activeId, first.id);
-    expect(h.container.read(sessionTokenProvider), isNotNull);
+    expect(h.container.read(unlockedProvider), isTrue);
     expect(find.text('Today'), findsOneWidget);
   });
 
@@ -538,14 +515,14 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    expect(h.container.read(sessionTokenProvider), isNull);
+    expect(h.container.read(unlockedProvider), isFalse);
 
     final readsBefore = h.vault.reads;
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle(const Duration(seconds: 1));
     // The unlock screen read the KEK (biometric prompt) and let the user in.
     expect(h.vault.reads, greaterThan(readsBefore));
-    expect(h.container.read(sessionTokenProvider), isNotNull);
+    expect(h.container.read(unlockedProvider), isTrue);
     expect(find.text('Today'), findsOneWidget);
   });
 
@@ -563,7 +540,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
-    expect(h.container.read(sessionTokenProvider), isNotNull);
+    expect(h.container.read(unlockedProvider), isTrue);
     expect(find.text('Today'), findsOneWidget);
   });
 
@@ -615,15 +592,16 @@ void main() {
     // Several attempts failed: still inside the app, never on the login.
     await tester.pump(const Duration(seconds: 40));
     expect(auth.attempts, greaterThan(1));
-    expect(h.container.read(pendingUnlockProvider), isTrue);
-    expect(h.container.read(sessionTokenProvider), isNull);
+    expect(h.container.read(unlockedProvider), isTrue);
     expect(find.byType(LoginScreen), findsNothing);
 
-    // The connection comes back: the next retry lets the session in.
+    // The connection comes back: the next retry is the last one.
     auth.failures = 0;
     await tester.pump(const Duration(seconds: 40));
     await tester.pumpAndSettle();
-    expect(h.container.read(sessionTokenProvider), isNotNull);
+    final attempts = auth.attempts;
+    await tester.pump(const Duration(seconds: 40));
+    expect(auth.attempts, attempts);
     expect(find.text('Today'), findsOneWidget);
   });
 
@@ -734,31 +712,5 @@ void main() {
       'This month',
       'August 2026',
     ]);
-  });
-
-  testWidgets('the session is renewed a minute before the token expires', (
-    tester,
-  ) async {
-    final auth = ShortSessionAuth(const Duration(minutes: 10));
-    final h = await _pumpApp(
-      tester,
-      overrides: [authRepositoryProvider.overrideWithValue(auth)],
-    );
-    await _pair(tester);
-    await _login(tester);
-    expect(h.container.read(sessionTokenProvider), 'token-1');
-    expect(auth.unlocks, 1);
-
-    await tester.pump(const Duration(minutes: 8));
-    expect(auth.unlocks, 1);
-
-    await tester.pump(const Duration(minutes: 1, seconds: 1));
-    await tester.pump(const Duration(seconds: 1));
-    expect(auth.unlocks, 2);
-    expect(h.container.read(sessionTokenProvider), 'token-2');
-    expect(find.text('Today'), findsOneWidget);
-    // Closing the app stops the next renewal.
-    await tester.pumpWidget(const SizedBox());
-    h.container.dispose();
   });
 }

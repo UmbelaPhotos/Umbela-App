@@ -1,5 +1,4 @@
 // ignore_for_file: prefer_initializing_formals
-import 'dart:async';
 import 'dart:io' as io;
 import 'dart:typed_data';
 
@@ -11,7 +10,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 
 import '../../gen/v1/auth.connect.client.dart';
 import '../../gen/v1/auth.pb.dart' show IdentifyRequest;
-import '../../gen/v1/photo.connect.client.dart';
+import '../../gen/v1/sync.connect.client.dart';
 import '../security/pairing.dart';
 import 'session_interceptor.dart';
 import 'tor_http.dart';
@@ -22,31 +21,43 @@ import 'tor_proxy_service.dart';
 class ConnectClientManager {
   ConnectClientManager({
     required this.tor,
-    required String? Function() sessionToken,
-    required void Function() onUnauthenticated,
-    bool Function()? sessionExpired,
     void Function(bool reachable)? onReachable,
-  }) : _sessionToken = sessionToken,
-       _onUnauthenticated = onUnauthenticated,
-       _sessionExpired = sessionExpired,
-       _onReachable = onReachable;
+  }) : _onReachable = onReachable;
 
   final TorProxyService tor;
-  final String? Function() _sessionToken;
-  final void Function() _onUnauthenticated;
-  final bool Function()? _sessionExpired;
   final void Function(bool reachable)? _onReachable;
   bool _reachable = false;
 
   protocol.Transport? _transport;
   io.HttpClient? _http;
   PairingData? _server;
+  bool _verified = false;
+  String? _token;
+  DateTime? _expires;
 
   /// SHA-256 of each server's certificate, by host. Shared by every manager:
   /// the one rebuilt after pairing must keep the verified certificate.
   static final _pins = <String, Uint8List>{};
 
   Uint8List? get certHash => _pins[_server?.onion];
+
+  /// Whether the connected server already proved it is [server].
+  bool isVerified(PairingData server) =>
+      _verified &&
+      _server?.onion == server.onion &&
+      _server?.port == server.port &&
+      listEquals(_server?.identitySecret, server.identitySecret);
+
+  void markVerified() => _verified = true;
+
+  /// Whether there is a token the server still takes.
+  bool get hasSession => _token != null && DateTime.now().isBefore(_expires!);
+
+  void startSession(String token, Duration life) {
+    _token = token;
+    // A new one is asked for a little before the server drops it.
+    _expires = DateTime.now().add(life - const Duration(minutes: 1));
+  }
 
   /// The server failed to prove who it is: drop its certificate.
   void forgetServer() {
@@ -60,7 +71,7 @@ class ConnectClientManager {
     close();
     if (tor.status != TorStatus.connected) await tor.start();
     _server = server;
-    // Only the first certificate seen is accepted; `unlock` verifies it.
+    // Only the first certificate seen is accepted; `Identify` verifies it.
     bool pinned(io.X509Certificate cert, String host) {
       if (host != server.onion) return false;
       final hash = Uint8List.fromList(sha256.convert(cert.der).bytes);
@@ -78,9 +89,8 @@ class ConnectClientManager {
       httpClient: createHttpClient(http),
       interceptors: [
         sessionInterceptor(
-          token: _sessionToken,
-          onUnauthenticated: _onUnauthenticated,
-          expired: _sessionExpired,
+          token: () => hasSession ? _token : null,
+          onUnauthenticated: () => _token = null,
           // First answer from the onion: Tor and the server are both live.
           onSuccess: () {
             if (_reachable) return;
@@ -90,13 +100,12 @@ class ConnectClientManager {
         ),
       ],
     );
-    unawaited(_warmUp());
   }
 
   /// Opens a few connections ahead of time (each one a Tor circuit to the
   /// onion) so the first screen of thumbnails does not pay for building them.
-  /// `Identify` needs no session and is cheap; the answer is discarded.
-  Future<void> _warmUp({int connections = 3}) async {
+  /// `Identify` is cheap; the answer is discarded.
+  Future<void> warmUp({int connections = 2}) async {
     final transport = _transport;
     if (transport == null) return;
     await Future.wait([
@@ -114,7 +123,12 @@ class ConnectClientManager {
   }
 
   AuthServiceClient get auth => AuthServiceClient(_t);
-  PhotoServiceClient get photos => PhotoServiceClient(_t);
+
+  /// Only for a server that proved who it is.
+  SyncServiceClient get sync {
+    if (!_verified) throw StateError('The server has not been verified');
+    return SyncServiceClient(_t);
+  }
 
   void close({bool notify = true}) {
     if (_reachable) {
@@ -125,5 +139,7 @@ class ConnectClientManager {
     _http = null;
     _transport = null;
     _server = null;
+    _verified = false;
+    _token = null;
   }
 }

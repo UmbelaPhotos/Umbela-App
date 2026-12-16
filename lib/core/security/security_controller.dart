@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../providers.dart';
 import '../storage/secure_storage.dart';
@@ -215,11 +217,33 @@ class SecurityController extends AsyncNotifier<SecurityState> {
   /// biometrics, and each biometric prompt opens it too.
   Future<Uint8List?> cacheKey(String id) async {
     if (_keks == null && _s.biometric) return null;
+    return _randomKey(_cacheId(id));
+  }
+
+  static String _libraryId(String id) => 'lib:$id';
+
+  /// The key of [id]'s local library, made and kept like the cache's.
+  Future<Uint8List> libraryKey(String id) => _randomKey(_libraryId(id));
+
+  static Future<Directory> _libraryDir(String id) async =>
+      Directory('${(await getApplicationSupportDirectory()).path}/library/$id');
+
+  Future<File> libraryFile(String id) async =>
+      File('${(await _libraryDir(id)).path}/library.db');
+
+  Future<void> _deleteLibrary(String id) async {
+    try {
+      final dir = await _libraryDir(id);
+      if (await dir.exists()) await dir.delete(recursive: true);
+    } catch (_) {}
+  }
+
+  Future<Uint8List> _randomKey(String name) async {
     final keks = await _loaded();
-    var key = keks[_cacheId(id)];
+    var key = keks[name];
     if (key == null) {
       final random = Random.secure();
-      key = keks[_cacheId(id)] = Uint8List.fromList(
+      key = keks[name] = Uint8List.fromList(
         List.generate(32, (_) => random.nextInt(256)),
       );
       await _flush();
@@ -227,12 +251,15 @@ class SecurityController extends AsyncNotifier<SecurityState> {
     return Uint8List.fromList(key);
   }
 
-  /// Destroys [id]'s cache and its key: what it held can never be read again.
+  /// Destroys [id]'s cache and library, and their keys: what they held can
+  /// never be read again.
   Future<void> eraseCache(String id) async {
     await AppCache.delete(id);
+    await _deleteLibrary(id);
     final keks = _keks;
     if (keks == null) return;
     keks.remove(_cacheId(id))?.fillRange(0, 32, 0);
+    keks.remove(_libraryId(id))?.fillRange(0, 32, 0);
     await _flush();
   }
 
@@ -277,9 +304,11 @@ class SecurityController extends AsyncNotifier<SecurityState> {
       keks.remove(id)?.fillRange(0, 32, 0);
       keks.remove(_authId(id))?.fillRange(0, 32, 0);
       keks.remove(_cacheId(id))?.fillRange(0, 32, 0);
+      keks.remove(_libraryId(id))?.fillRange(0, 32, 0);
       await _flush();
     }
     unawaited(AppCache.delete(id));
+    unawaited(_deleteLibrary(id));
     final left = _s.profiles.where((p) => p.id != id).toList();
     // Another profile may be paired with the same server.
     final onion = profile.pairing.onion;

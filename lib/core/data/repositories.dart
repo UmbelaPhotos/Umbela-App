@@ -1,3 +1,5 @@
+import '../crypto/vault_crypto.dart';
+
 import 'dart:typed_data';
 
 import '../security/pairing.dart';
@@ -50,11 +52,36 @@ abstract class BackupRepository {
   Future<List<String>> missing(List<String> hashes);
 
   /// Uploads one photo. Returns false when the vault already had it.
+  /// [versions] is only asked for when the vault lacks it.
   Future<bool> upload({
     required Uint8List data,
     required String filename,
     required DateTime takenAt,
+    required Future<PhotoVersions> Function() versions,
   });
+}
+
+/// What the phone makes of a photo before sending it.
+class PhotoVersions {
+  const PhotoVersions({
+    required this.thumb,
+    required this.inter,
+    required this.width,
+    required this.height,
+    this.latitude = 0,
+    this.longitude = 0,
+  });
+
+  final Uint8List thumb;
+  final Uint8List inter;
+
+  /// Size of the original, upright.
+  final int width;
+  final int height;
+
+  /// 0, 0 when unknown.
+  final double latitude;
+  final double longitude;
 }
 
 abstract class PeopleRepository {
@@ -75,17 +102,22 @@ abstract class AlbumRepository {
   Future<Album> setCover(String albumId, String photoId);
 }
 
-/// The AI models of the server and what only they can answer.
+/// The AI models and what only they can answer.
 abstract class AiRepository {
   Future<List<AiModel>> models();
 
-  /// Selects the model [modelId] of a single type (empty for the bundled one),
-  /// or turns a detection or classification model on or off.
-  Future<List<AiModel>> setModel(
-    AiModelType type,
-    String modelId, {
-    bool active = true,
-  });
+  /// Turns a bundled model on or off, or sets whether one of the user's runs on
+  /// every photo.
+  Future<List<AiModel>> setModel(String modelId, {required bool active});
+
+  /// Brings to the phone the files of a model.
+  Future<void> downloadModel(String modelId);
+
+  /// Deletes from the phone the file of one of the user's models.
+  Future<List<AiModel>> removeModel(String modelId);
+
+  /// Runs on these photos what they are missing, and the user's [modelIds].
+  Future<void> analyze(List<String> photoIds, Set<String> modelIds);
 
   /// Photos that best match the sentence, best first, among those where every
   /// one of [personIds] appears.
@@ -99,34 +131,14 @@ abstract class PlaceRepository {
   Future<List<Photo>> photos(List<String> placeIds);
 }
 
-class VaultStatus {
-  const VaultStatus({required this.isUnlocked, required this.expiresAt});
-  final bool isUnlocked;
-  final DateTime? expiresAt;
-}
-
-class UnlockResult {
-  const UnlockResult(this.sessionToken, {this.expiresAt});
-  final String sessionToken;
-  final DateTime? expiresAt;
-}
-
 abstract class AuthRepository {
-  /// Sends the KEK once and returns the RAM-only session token that replaces
-  /// it on every later call.
-  Future<UnlockResult> unlock({
-    required PairingData server,
-    required Uint8List kek,
-  });
+  /// Connects and checks that the server is the one of the pairing QR.
+  Future<void> identify(PairingData server);
 
-  Future<VaultStatus> status();
-
-  /// Locks the vault right away; the server drops the session token and KEK.
-  Future<void> lock();
+  /// Signs in with the password's keys, after [identify]. False when the server
+  /// does not take them.
+  Future<bool> login(PairingData server, VaultKeys keys);
 
   /// Stops the server process; only starting it again on its machine undoes it.
-  Future<void> shutdown();
-
-  /// Destroys the keys of the vault on the server: its photos are lost for good.
-  Future<void> selfDestruct(Uint8List kek);
+  Future<void> shutdown(PairingData server);
 }

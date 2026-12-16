@@ -19,7 +19,7 @@ class FakeBackup extends BackupController {
 }
 
 void main() {
-  test('notice follows the session and the upload', () async {
+  test('notice follows the lock and the upload', () async {
     final keep = FakeKeepAlive();
     final c = ProviderContainer(
       overrides: [
@@ -32,7 +32,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(keep.log, isEmpty); // locked: nothing to show
 
-    c.read(sessionTokenProvider.notifier).set('t');
+    c.read(unlockedProvider.notifier).set(true);
     await Future<void>.delayed(Duration.zero);
     expect(keep.log, [unlockedNotice]);
 
@@ -44,7 +44,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(keep.log.last, unlockedNotice);
 
-    c.read(sessionTokenProvider.notifier).clear();
+    c.read(unlockedProvider.notifier).set(false);
     await Future<void>.delayed(Duration.zero);
     expect(keep.log.last, 'stop');
   });

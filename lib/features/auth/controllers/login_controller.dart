@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:connectrpc/connect.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/crypto/vault_crypto.dart';
 import '../../../core/data/connect_repositories.dart';
 import '../../../core/providers.dart';
 import '../../../core/security/pairing.dart';
@@ -11,12 +13,8 @@ import '../../../core/security/profile.dart';
 import '../../../core/security/security_controller.dart';
 
 class LoginException implements Exception {
-  LoginException(this.message, {this.retryable = false});
+  LoginException(this.message);
   final String message;
-
-  /// The server could not be reached (Tor still connecting, a bad circuit):
-  /// trying again later can work, unlike a wrong password.
-  final bool retryable;
   @override
   String toString() => message;
 }
@@ -27,7 +25,7 @@ class LoginController extends AsyncNotifier<void> {
 
   /// First unlock, or any unlock with the password typed in. With [pairing]
   /// (a scanned QR with no profile yet) the profile, named after [username],
-  /// is created only if the server accepts the login.
+  /// is created only if the password opens the server's library.
   Future<void> login(
     String username,
     String password, {
@@ -63,44 +61,54 @@ class LoginController extends AsyncNotifier<void> {
           .read(kekDeriverProvider)
           .derive(username.trim(), password, server.salt);
       try {
-        await _unlock(
+        await reachServer(
+          ref.read,
           server,
-          kek,
-          clientAuth: clientAuth,
           profile: profile,
-          // The server accepted the KEK: only now the profile is worth saving.
-          onAuthorized: pairing == null
-              ? null
-              : () async {
-                  final created = await security.addProfile(
-                    name: username,
-                    color: color ?? ProfileColor.blue,
-                    pairing: pairing,
-                  );
-                  ref.read(pendingPairingProvider.notifier).set(null);
-                  await security.storeKek(
-                    created.id,
-                    kek,
-                    biometric: biometric,
-                    clientAuth: clientAuth,
-                  );
-                  // The new active profile rebuilt the client: point it at the server again.
-                  if (!useMock) {
-                    await ref.read(connectClientProvider).connect(server);
-                  }
-                },
+          clientAuth: clientAuth,
         );
-        if (profile != null) {
-          // Only a KEK the server accepted is worth keeping.
-          await security.storeKek(profile.id, kek, biometric: biometric);
+        final keys = VaultKeys(kek);
+        try {
+          if (!await ref.read(authRepositoryProvider).login(server, keys)) {
+            throw LoginException('Incorrect credentials');
+          }
+        } finally {
+          keys.wipe();
         }
+        // The password opened the library: only now it is worth saving.
+        var id = profile?.id;
+        if (id == null) {
+          final created = await security.addProfile(
+            name: username,
+            color: color ?? ProfileColor.blue,
+            pairing: pairing!,
+          );
+          id = created.id;
+          ref.read(pendingPairingProvider.notifier).set(null);
+        }
+        await security.storeKek(
+          id,
+          kek,
+          biometric: biometric,
+          clientAuth: profile == null ? clientAuth : null,
+        );
+      } on ConnectException catch (e) {
+        throw LoginException('The server did not respond: ${e.message}');
+      } on ServerIdentityException catch (e) {
+        throw LoginException(e.toString());
       } finally {
         kek.fillRange(0, kek.length, 0);
       }
+      _open();
+      unawaited(
+        _sync().catchError((Object e) => debugPrint('sync failed: $e')),
+      );
     });
   }
 
-  /// Unlock with the KEK kept on the phone (biometric prompt if enabled).
+  /// Unlock with the KEK kept on the phone (biometric prompt if enabled). The
+  /// app opens on the local library at once; the server is caught up with
+  /// behind it.
   Future<void> unlockStored() async {
     final profile = await _profile(silent: true);
     if (profile == null) return;
@@ -118,47 +126,62 @@ class LoginController extends AsyncNotifier<void> {
         await security.forgetKek(profile.id);
         throw LoginException('Enter your password.');
       }
+      kek.fillRange(0, kek.length, 0);
       final clientAuth = await _clientAuth(profile);
-      // The phone has vouched for the user (biometrics, or nothing when they
-      // are off): open the app on the cached timeline now, and let Tor and
-      // the server catch up behind it.
-      final pending = ref.read(pendingUnlockProvider.notifier)..set(true);
-      try {
-        // A network failure must not throw the user out of the photo they are
-        // looking at: keep the cached app open and try again.
-        var wait = const Duration(seconds: 3);
-        while (true) {
-          try {
-            await _unlock(
-              profile.pairing,
-              kek,
-              clientAuth: clientAuth,
-              profile: profile,
-              stored: true,
-            );
-            break;
-          } catch (e) {
-            final retry = e is LoginException
-                ? e.retryable
-                : e is! ServerIdentityException;
-            if (!retry) rethrow;
-            await Future<void>.delayed(wait);
-            // The user locked the app, or picked another profile, meanwhile.
-            if (!ref.mounted ||
-                !ref.read(pendingUnlockProvider) ||
-                ref.read(activeProfileIdProvider) != profile.id) {
-              return;
-            }
-            if (wait < const Duration(seconds: 30)) wait *= 2;
-          }
-        }
-      } catch (_) {
-        pending.set(false);
-        rethrow;
-      } finally {
-        kek.fillRange(0, kek.length, 0);
-      }
+      _open();
+      await _catchUp(profile, clientAuth);
     });
+  }
+
+  void _open() {
+    // Lets the router in.
+    ref.read(unlockedProvider.notifier).set(true);
+    ref.read(holdUnlockProvider.notifier).set(false);
+  }
+
+  /// Back to the login screen, which must not unlock by itself again.
+  void _lock() {
+    ref.read(holdUnlockProvider.notifier).set(true);
+    ref.read(unlockedProvider.notifier).set(false);
+  }
+
+  Future<void> _sync() async =>
+      (await ref.read(libraryProvider.future))?.sync();
+
+  /// Tor, the identity check and the sync, until the server answers.
+  Future<void> _catchUp(Profile profile, Uint8List? clientAuth) async {
+    var wait = const Duration(seconds: 3);
+    // False once the user locked the app or picked another profile.
+    bool current() =>
+        ref.mounted &&
+        ref.read(unlockedProvider) &&
+        ref.read(activeProfileIdProvider) == profile.id;
+
+    while (current()) {
+      try {
+        await reachServer(
+          ref.read,
+          profile.pairing,
+          profile: profile,
+          clientAuth: clientAuth,
+        );
+        if (current()) await _sync();
+        return;
+      } on VaultCryptoException {
+        await ref.read(securityProvider.notifier).forgetKek(profile.id);
+        _lock();
+        throw LoginException('Incorrect credentials');
+      } on ServerIdentityException catch (e) {
+        _lock();
+        throw LoginException(e.toString());
+      } catch (e) {
+        // A network failure must not throw the user out of the photo they are
+        // looking at: keep the app open and try again.
+        debugPrint('the server did not respond: $e');
+        await Future<void>.delayed(wait);
+        if (wait < const Duration(seconds: 30)) wait *= 2;
+      }
+    }
   }
 
   /// From the vault, so it may show the biometric prompt. Null for dev hosts.
@@ -189,91 +212,8 @@ class LoginController extends AsyncNotifier<void> {
     }
     return s.active;
   }
-
-  Future<void> _unlock(
-    PairingData server,
-    Uint8List kek, {
-    Uint8List? clientAuth,
-    Profile? profile,
-    bool stored = false,
-    Future<void> Function()? onAuthorized,
-  }) async {
-    try {
-      final tor = ref.read(torProxyProvider);
-      // Each profile may need its own bridges; a server still being paired
-      // uses the default ones.
-      final security = await ref.read(securityProvider.future);
-      if (await tor.applyBridges(security.bridgesFor(profile)) && !useMock) {
-        // The old connection went through the Tor that was just stopped.
-        ref.read(connectClientProvider).close();
-      }
-      await tor.start();
-      if (clientAuth != null) {
-        await tor.authorizeOnion(server.onion, clientAuth);
-      }
-      final res = await ref
-          .read(authRepositoryProvider)
-          .unlock(server: server, kek: kek);
-      // The user locked the app (or backed out, or picked another profile)
-      // while Tor was starting.
-      if (stored &&
-          (!ref.read(pendingUnlockProvider) ||
-              ref.read(activeProfileIdProvider) != profile?.id)) {
-        return;
-      }
-      await onAuthorized?.call();
-      // Setting the token lets the router in.
-      // A phone clock ahead of the server's would make a fresh token look
-      // expired: then only the server's answer counts.
-      final expiresAt = res.expiresAt;
-      final known =
-          expiresAt != null &&
-          expiresAt.isAfter(DateTime.now().add(const Duration(minutes: 2)));
-      ref.read(sessionExpiryProvider.notifier).set(known ? expiresAt : null);
-      ref.read(sessionTokenProvider.notifier).set(res.sessionToken);
-      ref.read(pendingUnlockProvider.notifier).set(false);
-      ref.read(holdUnlockProvider.notifier).set(false);
-    } on ConnectException catch (e) {
-      if (e.code == Code.unauthenticated || e.code == Code.permissionDenied) {
-        if (stored && profile != null) {
-          await ref.read(securityProvider.notifier).forgetKek(profile.id);
-        }
-        throw LoginException('Incorrect credentials');
-      }
-      throw LoginException(
-        'The server did not respond: ${e.message}',
-        retryable: true,
-      );
-    } on ServerIdentityException catch (e) {
-      throw LoginException(e.toString());
-    }
-  }
 }
 
 final loginControllerProvider = AsyncNotifierProvider<LoginController, void>(
   LoginController.new,
 );
-
-/// Unlocks again with the stored KEK a minute before the token expires, and
-/// when the server refuses it, so the user never leaves the screen they are on.
-final sessionRenewalProvider = Provider<void>((ref) {
-  Timer? timer;
-
-  void renew() {
-    if (ref.read(loginControllerProvider).isLoading) return;
-    unawaited(ref.read(loginControllerProvider.notifier).unlockStored());
-  }
-
-  void schedule() {
-    timer?.cancel();
-    final expiry = ref.read(sessionExpiryProvider);
-    if (expiry == null || ref.read(sessionTokenProvider) == null) return;
-    final wait = expiry.difference(DateTime.now()) - const Duration(minutes: 1);
-    timer = Timer(wait.isNegative ? Duration.zero : wait, renew);
-  }
-
-  ref.listen(sessionTokenProvider, (_, _) => schedule());
-  ref.listen(sessionExpiryProvider, (_, _) => schedule());
-  ref.listen(sessionExpiredProvider, (_, _) => renew());
-  ref.onDispose(() => timer?.cancel());
-});

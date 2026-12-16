@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import '../security/pairing.dart';
+import '../crypto/vault_crypto.dart';
 import 'models.dart';
 import 'repositories.dart';
 
@@ -54,31 +55,13 @@ class MockData {
 
 class MockAuthRepository implements AuthRepository {
   @override
-  Future<UnlockResult> unlock({
-    required PairingData server,
-    required Uint8List kek,
-  }) async {
-    await Future<void>.delayed(_latency);
-    _unlocked = true;
-    return const UnlockResult('mock-session-token');
-  }
-
-  bool _unlocked = false;
+  Future<void> identify(PairingData server) => Future<void>.delayed(_latency);
 
   @override
-  Future<VaultStatus> status() async => VaultStatus(
-    isUnlocked: _unlocked,
-    expiresAt: _unlocked ? DateTime.now().add(const Duration(hours: 1)) : null,
-  );
+  Future<bool> login(PairingData server, VaultKeys keys) async => true;
 
   @override
-  Future<void> lock() async => _unlocked = false;
-
-  @override
-  Future<void> shutdown() async => _unlocked = false;
-
-  @override
-  Future<void> selfDestruct(Uint8List kek) async => _unlocked = false;
+  Future<void> shutdown(PairingData server) async {}
 }
 
 class MockPhotoRepository implements PhotoRepository {
@@ -306,10 +289,32 @@ class MockAlbumRepository implements AlbumRepository {
 class MockAiRepository implements AiRepository {
   var _models = const [
     AiModel(
-      id: 'm1',
-      name: 'yunet-int8',
+      id: 'faceDetection',
+      name: 'YuNet',
       type: AiModelType.faceDetection,
       active: true,
+      downloaded: true,
+    ),
+    AiModel(
+      id: 'faceRecognition',
+      name: 'AdaFace IR-18',
+      type: AiModelType.faceEmbedding,
+      active: true,
+      downloaded: true,
+    ),
+    AiModel(
+      id: 'imageSearch',
+      name: 'CLIP ViT-B/32',
+      type: AiModelType.imageSearch,
+      active: true,
+      downloaded: true,
+    ),
+    AiModel(
+      id: 'textSearch',
+      name: 'CLIP multilingual',
+      type: AiModelType.textSearch,
+      active: true,
+      downloaded: true,
     ),
     AiModel(id: 'm2', name: 'yolo11n', type: AiModelType.detection),
     AiModel(id: 'm3', name: 'yolo11n-cls', type: AiModelType.classification),
@@ -321,29 +326,39 @@ class MockAiRepository implements AiRepository {
     return _models;
   }
 
+  List<AiModel> _change(String id, {bool? active, bool? downloaded}) =>
+      _models = [
+        for (final m in _models)
+          AiModel(
+            id: m.id,
+            name: m.name,
+            type: m.type,
+            active: m.id == id ? active ?? m.active : m.active,
+            downloaded: m.id == id ? downloaded ?? m.downloaded : m.downloaded,
+          ),
+      ];
+
   @override
-  Future<List<AiModel>> setModel(
-    AiModelType type,
-    String modelId, {
-    bool active = true,
-  }) async {
+  Future<List<AiModel>> setModel(String modelId, {required bool active}) async {
     await Future<void>.delayed(_latency);
-    return _models = [
-      for (final m in _models)
-        AiModel(
-          id: m.id,
-          name: m.name,
-          type: m.type,
-          active: m.type != type
-              ? m.active
-              : type.single
-              ? m.id == modelId
-              : m.id == modelId
-              ? active
-              : m.active,
-        ),
-    ];
+    return _change(modelId, active: active);
   }
+
+  @override
+  Future<void> downloadModel(String modelId) async {
+    await Future<void>.delayed(_latency);
+    _change(modelId, downloaded: true);
+  }
+
+  @override
+  Future<List<AiModel>> removeModel(String modelId) async {
+    await Future<void>.delayed(_latency);
+    return _change(modelId, active: false, downloaded: false);
+  }
+
+  @override
+  Future<void> analyze(List<String> photoIds, Set<String> modelIds) =>
+      Future<void>.delayed(_latency);
 
   @override
   Future<List<Photo>> search(
@@ -378,5 +393,6 @@ class MockBackupRepository implements BackupRepository {
     required Uint8List data,
     required String filename,
     required DateTime takenAt,
+    required Future<PhotoVersions> Function() versions,
   }) async => true;
 }

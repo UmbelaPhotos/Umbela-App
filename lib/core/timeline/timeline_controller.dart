@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models.dart';
 import '../providers.dart';
-import '../storage/timeline_cache.dart';
 import '../utils/lifo_gate.dart';
 
 /// What is known about one month's photos.
@@ -16,11 +15,11 @@ class MonthData {
     this.error,
   });
 
-  /// Newest first. May be a prefix of the month (cache, or a load in flight).
+  /// Newest first. May be a prefix of the month (a load in flight).
   final List<Photo> photos;
   final bool loading;
 
-  /// Loaded before, but the server may have changed it: reload when seen.
+  /// Loaded before, but the library has changed since: reload when seen.
   final bool stale;
   final Object? error;
 
@@ -45,7 +44,7 @@ class TimelineState {
   final List<TimelineBucket> buckets;
   final Map<int, MonthData> months;
 
-  /// No session yet (Tor still starting) and nothing cached to show.
+  /// The server has not answered yet and there is nothing to show.
   final bool connecting;
 
   /// Last failed refresh. What is on screen stays.
@@ -101,10 +100,10 @@ class TimelineState {
   );
 }
 
-/// The timeline as a list of months. The month list (counts only) comes first
-/// and is cached, so the whole library can be laid out and scrubbed through at
-/// once; a month's photos (blurhashes) are fetched only when that month has
-/// been on screen for a moment, so flinging through years requests nothing.
+/// The timeline as a list of months. The month list (counts only) comes first,
+/// so the whole library can be laid out and scrubbed through at once; a
+/// month's photos (blurhashes) are loaded only when that month has been on
+/// screen for a moment, so flinging through years loads nothing.
 class TimelineController extends AsyncNotifier<TimelineState> {
   /// How long the visible months must stay put before they are fetched.
   static const settle = Duration(milliseconds: 180);
@@ -114,7 +113,8 @@ class TimelineController extends AsyncNotifier<TimelineState> {
   final _retry = <int>{};
   final _gate = LifoGate(2);
   Timer? _debounce;
-  bool _refreshing = false;
+  bool _reloading = false;
+  bool _again = false;
 
   @override
   Future<TimelineState> build() async {
@@ -131,73 +131,76 @@ class TimelineController extends AsyncNotifier<TimelineState> {
     final unlocked = ref.watch(unlockedProvider);
     // A different profile is a different library: start over.
     ref.watch(activeProfileIdProvider);
+    final repo = ref.watch(photoRepositoryProvider);
     ref.onDispose(() => _debounce?.cancel());
+    ref.listen(libraryRevisionProvider, (_, _) => _reload());
+    ref.listen(serverReachableProvider, (_, _) => _reload());
 
-    final cached = await ref.read(timelineCacheProvider).read();
-    final fromCache = _fromCache(cached, connecting: !unlocked);
-    if (!unlocked) return fromCache;
-    if (cached.buckets.isNotEmpty) {
-      // Event queue, not microtask: must run after this build's state lands.
-      Future(refresh);
-      return fromCache;
-    }
-    final buckets = await ref.read(photoRepositoryProvider).timelineBuckets();
-    unawaited(ref.read(timelineCacheProvider).writeBuckets(buckets));
-    return TimelineState(buckets: buckets);
+    if (!unlocked) return TimelineState(connecting: true);
+    final buckets = await repo.timelineBuckets();
+    return TimelineState(buckets: buckets, connecting: _connecting(buckets));
   }
 
-  TimelineState _fromCache(CachedTimeline c, {required bool connecting}) {
-    final byMonth = <int, List<Photo>>{};
-    for (final p in c.photos) {
-      for (final b in c.buckets) {
-        if (b.contains(p.takenAt)) {
-          (byMonth[b.key] ??= []).add(p);
-          break;
-        }
-      }
-    }
-    return TimelineState(
-      buckets: c.buckets,
-      months: {
-        for (final e in byMonth.entries) e.key: MonthData(photos: e.value),
-      },
-      connecting: connecting && c.buckets.isEmpty,
-    );
-  }
+  bool _connecting(List<TimelineBucket> buckets) =>
+      buckets.isEmpty && !ref.read(serverReachableProvider);
 
-  /// Pull-to-refresh and the retry after a failure. Fetches the month list
-  /// again; months whose count changed (and the newest) reload when seen.
+  /// Pull-to-refresh and the retry after a failure.
   Future<void> refresh() async {
-    if (!ref.mounted || _refreshing) return;
-    if (ref.read(sessionTokenProvider) == null) return;
-    _refreshing = true;
-    final current = state.value ?? TimelineState();
+    if (!ref.mounted || !ref.read(unlockedProvider)) return;
     try {
-      final buckets = await ref.read(photoRepositoryProvider).timelineBuckets();
+      await (await ref.read(libraryProvider.future))?.sync();
+    } catch (e, st) {
       if (!ref.mounted) return;
-      final before = current.bucketByKey;
-      final months = <int, MonthData>{};
-      for (final b in buckets) {
-        final m = current.months[b.key];
-        if (m == null) continue;
-        final changed =
-            before[b.key]?.count != b.count || b.key == buckets.first.key;
-        months[b.key] = MonthData(
-          photos: m.photos,
-          loading: m.loading,
-          stale: m.stale || changed,
+      final current = state.value;
+      state = current == null || current.buckets.isEmpty
+          ? AsyncError(e, st)
+          : AsyncData(current.copyWith(error: e));
+      return;
+    }
+    await _reload();
+  }
+
+  /// Reads the month list again; the months already loaded reload when seen.
+  Future<void> _reload() async {
+    if (!ref.mounted || !ref.read(unlockedProvider)) return;
+    if (_reloading) {
+      _again = true;
+      return;
+    }
+    _reloading = true;
+    try {
+      do {
+        _again = false;
+        final buckets = await ref
+            .read(photoRepositoryProvider)
+            .timelineBuckets();
+        if (!ref.mounted) return;
+        final current = state.value ?? TimelineState();
+        state = AsyncData(
+          TimelineState(
+            buckets: buckets,
+            months: {
+              for (final b in buckets)
+                if (current.months[b.key] case final m?)
+                  b.key: MonthData(
+                    photos: m.photos,
+                    loading: m.loading,
+                    stale: true,
+                  ),
+            },
+            connecting: _connecting(buckets),
+          ),
         );
-      }
-      state = AsyncData(TimelineState(buckets: buckets, months: months));
-      unawaited(ref.read(timelineCacheProvider).writeBuckets(buckets));
+      } while (_again);
       _scheduleLoad(immediately: true);
     } catch (e, st) {
       if (!ref.mounted) return;
-      state = current.buckets.isEmpty
+      final current = state.value;
+      state = current == null || current.buckets.isEmpty
           ? AsyncError(e, st)
           : AsyncData(current.copyWith(error: e));
     } finally {
-      _refreshing = false;
+      _reloading = false;
     }
   }
 
@@ -229,7 +232,7 @@ class TimelineController extends AsyncNotifier<TimelineState> {
   void _loadVisible() {
     final s = state.value;
     if (s == null || !ref.mounted) return;
-    if (ref.read(sessionTokenProvider) == null) return;
+    if (!ref.read(unlockedProvider)) return;
     for (final key in _visible.keys.toList()) {
       final b = s.bucketByKey[key];
       if (b == null) continue;
@@ -246,26 +249,14 @@ class TimelineController extends AsyncNotifier<TimelineState> {
     final s = state.value;
     final bucket = s?.bucketByKey[key];
     if (s == null || bucket == null || !ref.mounted) return;
-    // Scrolled away while waiting for a slot: do not spend Tor on it.
+    // Scrolled away while waiting for a slot.
     if (!_visible.containsKey(key)) {
       _patch(key, (m) => m.copyWith(loading: false));
       return;
     }
     final repo = ref.read(photoRepositoryProvider);
-    final cache = ref.read(timelineCacheProvider);
-    var showProgress = s.month(key).photos.isEmpty;
-    if (showProgress) {
-      final cached = await cache.readMonth(key);
-      if (!ref.mounted) return;
-      if (cached.length == bucket.count) {
-        _patch(key, (_) => MonthData(photos: cached));
-        return;
-      }
-      if (cached.isNotEmpty) {
-        _patch(key, (m) => m.copyWith(photos: cached));
-        showProgress = false;
-      }
-    }
+    final revision = ref.read(libraryRevisionProvider);
+    final showProgress = s.month(key).photos.isEmpty;
     final fresh = <Photo>[];
     var cursor = '';
     try {
@@ -283,8 +274,10 @@ class TimelineController extends AsyncNotifier<TimelineState> {
           _patch(key, (m) => m.copyWith(photos: List.of(fresh)));
         }
       } while (cursor.isNotEmpty);
-      _patch(key, (_) => MonthData(photos: fresh));
-      unawaited(cache.writeMonth(key, fresh));
+      // Changed while it was being read: read it once more.
+      final changed = revision != ref.read(libraryRevisionProvider);
+      _patch(key, (_) => MonthData(photos: fresh, stale: changed));
+      if (changed) _scheduleLoad();
     } catch (e) {
       if (!ref.mounted) return;
       _patch(key, (m) => m.copyWith(loading: false, error: e));
@@ -306,7 +299,7 @@ final timelineProvider =
     );
 
 /// What we know about a photo before its details arrive: the timeline entry
-/// (blurhash, aspect), else whatever the details call returned.
+/// (blurhash, aspect), else whatever the details have.
 final photoMetaProvider = Provider.family<Photo?, String>((ref, id) {
   final timeline = ref.watch(timelineProvider).value;
   if (timeline != null) {

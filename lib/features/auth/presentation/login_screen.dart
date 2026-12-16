@@ -432,7 +432,7 @@ class _Sheet extends StatelessWidget {
           Text(
             switch (step) {
               _Step.scan =>
-                'Scan the QR code shown by "umbela pair" on your server',
+                'Scan the QR code shown by "umbela-cli pair" on your server',
               _Step.password =>
                 'Server: ${_short(pairing!.onion)}. Enter your username and password just once.',
               _Step.stored =>

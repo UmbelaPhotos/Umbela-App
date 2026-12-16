@@ -26,4 +26,10 @@ class AppIcons {
   static const IconData plus = LucideIcons300.plus;
   static const IconData pencil = LucideIcons300.pencil;
   static const IconData trash = LucideIcons300.trash2;
+  static const IconData sync = LucideIcons300.refreshCw;
+  static const IconData download = LucideIcons300.download;
+  static const IconData downloaded = LucideIcons300.circleCheck;
+  static const IconData analyze = LucideIcons300.scanSearch;
+  static const IconData close = LucideIcons300.x;
+  static const IconData check = LucideIcons300.check;
 }

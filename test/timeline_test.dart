@@ -1,16 +1,12 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:umbela_app/core/data/models.dart';
 import 'package:umbela_app/core/data/repositories.dart';
 import 'package:umbela_app/core/providers.dart';
-import 'package:umbela_app/core/storage/encrypted_cache.dart';
-import 'package:umbela_app/core/storage/timeline_cache.dart';
 import 'package:umbela_app/core/timeline/timeline_controller.dart';
 import 'package:umbela_app/core/utils/lifo_gate.dart';
 import 'package:umbela_app/core/utils/priority_gate.dart';
@@ -80,37 +76,21 @@ class BigLibrary implements PhotoRepository {
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
 
-late AppCache _appCache;
-
-/// Widget tests run on fake time, where real file IO never finishes: they
-/// go without a cache.
-ProviderContainer _container(
-  BigLibrary repo, {
-  bool signedIn = true,
-  bool cache = true,
-}) {
+ProviderContainer _container(BigLibrary repo) {
   final c = ProviderContainer(
     overrides: [
       photoRepositoryProvider.overrideWithValue(repo),
-      appCacheProvider.overrideWith((ref) => cache ? _appCache : null),
+      appCacheProvider.overrideWith((ref) => null),
     ],
   );
   addTearDown(c.dispose);
-  if (signedIn) c.read(sessionTokenProvider.notifier).set('t');
+  c.read(unlockedProvider.notifier).set(true);
   return c;
 }
 
 const _settle = Duration(milliseconds: 400);
 
 void main() {
-  setUp(() {
-    FlutterSecureStorage.setMockInitialValues({});
-    final dir = Directory.systemTemp.createTempSync('umbela_cache');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    _appCache = AppCache(dir, Uint8List(32));
-    addTearDown(_appCache.close);
-  });
-
   group('controller', () {
     test('the month list covers 60,000 photos; none are fetched yet', () async {
       final repo = BigLibrary();
@@ -173,59 +153,6 @@ void main() {
       expect(repo.pageRequests.length, 3);
     });
 
-    test(
-      'only the newest ~1000 blurhashes are cached, plus every month',
-      () async {
-        final repo = BigLibrary();
-        final c = _container(repo);
-        await c.read(timelineProvider.future);
-        final t = c.read(timelineProvider.notifier);
-        for (final b in repo.buckets.take(4)) {
-          t.track(b.key, 1);
-        }
-        await Future<void>.delayed(_settle);
-        await Future<void>.delayed(_settle);
-
-        final cached = await TimelineCache(
-          () async => _appCache.timeline,
-        ).read();
-        expect(cached.buckets.length, 120);
-        expect(
-          cached.photos.length,
-          lessThanOrEqualTo(TimelineCache.maxPhotos),
-        );
-        expect(cached.photos.length, greaterThanOrEqualTo(500));
-        // Newest first, so what is kept is the recent end.
-        expect(
-          cached.photos.first.id,
-          startsWith('m${repo.buckets.first.key}-'),
-        );
-      },
-    );
-
-    test(
-      'cached months and blurhashes paint before the network answers',
-      () async {
-        final repo = BigLibrary();
-        final c1 = _container(repo);
-        await c1.read(timelineProvider.future);
-        final t = c1.read(timelineProvider.notifier);
-        t.track(repo.buckets.first.key, 1);
-        await Future<void>.delayed(_settle);
-        await Future<void>.delayed(_settle);
-
-        // New launch, Tor not up yet: signed out, but the cache is there.
-        final c2 = _container(BigLibrary(), signedIn: false);
-        final s = await c2.read(timelineProvider.future);
-        expect(s.buckets.length, 120);
-        expect(s.month(repo.buckets.first.key).photos.length, 500);
-        expect(
-          s.month(repo.buckets.first.key).photos.first.blurhash,
-          isNotEmpty,
-        );
-      },
-    );
-
     test('a failed refresh keeps what is shown and a retry recovers', () async {
       final repo = BigLibrary();
       final c = _container(repo);
@@ -240,23 +167,24 @@ void main() {
       expect(c.read(timelineProvider).value!.error, isNull);
     });
 
-    test(
-      'refresh reloads the newest month and any month whose count changed',
-      () async {
-        final repo = BigLibrary();
-        final c = _container(repo);
-        await c.read(timelineProvider.future);
-        final t = c.read(timelineProvider.notifier);
-        final newest = repo.buckets.first.key;
-        t.track(newest, 1);
-        await Future<void>.delayed(_settle);
-        expect(repo.pageRequests.length, 1);
+    test('a change in the library reloads the months on screen', () async {
+      final repo = BigLibrary();
+      final c = _container(repo);
+      c.listen(timelineProvider, (_, _) {});
+      await c.read(timelineProvider.future);
+      final t = c.read(timelineProvider.notifier);
+      t.track(repo.buckets.first.key, 1);
+      await Future<void>.delayed(_settle);
+      expect(repo.pageRequests.length, 1);
 
-        await t.refresh();
-        await Future<void>.delayed(_settle);
-        expect(repo.pageRequests.length, 2);
-      },
-    );
+      await t.refresh();
+      await Future<void>.delayed(_settle);
+      expect(repo.pageRequests.length, 2);
+
+      c.read(libraryRevisionProvider.notifier).bump();
+      await Future<void>.delayed(_settle);
+      expect(repo.pageRequests.length, 3);
+    });
   });
 
   group('layout', () {
@@ -310,7 +238,7 @@ void main() {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final c = _container(repo, cache: false);
+      final c = _container(repo);
       await c.read(timelineProvider.future);
       await tester.pumpWidget(
         UncontrolledProviderScope(

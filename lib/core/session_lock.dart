@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'providers.dart';
 import 'security/security_controller.dart';
 
-/// With biometrics ON, wipes the session token and closes the connection when
+/// With biometrics ON, locks (wiping the keys and closing the connection) when
 /// the app leaves the foreground; the router then shows the unlock screen.
 class SessionLock extends ConsumerStatefulWidget {
   const SessionLock({
@@ -61,15 +61,11 @@ class _SessionLockState extends ConsumerState<SessionLock>
   }
 
   void _lock() {
-    if (ref.read(sessionTokenProvider) == null &&
-        !ref.read(pendingUnlockProvider)) {
-      return;
-    }
+    if (!ref.read(unlockedProvider)) return;
     // Only users who chose biometrics get a lock; without it the app stays
-    // open and the server decides when a new Unlock is needed.
+    // open.
     if (ref.read(securityProvider).value?.biometric != true) return;
-    ref.read(sessionTokenProvider.notifier).clear();
-    ref.read(pendingUnlockProvider.notifier).set(false);
+    ref.read(unlockedProvider.notifier).set(false);
     ref.read(securityProvider.notifier).wipeKeks();
     for (final p in ref.read(securityProvider).value?.profiles ?? const []) {
       ref.read(torProxyProvider).forgetOnion(p.pairing.onion);

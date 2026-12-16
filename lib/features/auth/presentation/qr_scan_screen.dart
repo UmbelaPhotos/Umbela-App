@@ -9,7 +9,7 @@ import '../../../core/providers.dart';
 import '../../../core/security/pairing.dart';
 import '../../../core/widgets/common.dart';
 
-/// Scans the QR printed by `umbela pair` and stores the pairing data.
+/// Scans the QR printed by `umbela-cli pair` and stores the pairing data.
 class QrScanScreen extends ConsumerStatefulWidget {
   const QrScanScreen({super.key});
 
@@ -66,7 +66,7 @@ class _QrScanScreenState extends ConsumerState<QrScanScreen> {
                 borderRadius: BorderRadius.circular(AppRadius.r22),
               ),
               child: Text(
-                _error ?? 'Point at the QR code shown by "umbela pair" on your server',
+                _error ?? 'Point at the QR code shown by "umbela-cli pair" on your server',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,

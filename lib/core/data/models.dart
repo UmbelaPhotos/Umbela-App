@@ -198,37 +198,36 @@ class PersonDetails {
 }
 
 enum AiModelType {
-  faceDetection('face_detection'),
-  faceEmbedding('face_embedding'),
-  search('search'),
-  detection('detection'),
-  classification('classification');
+  faceDetection,
+  faceEmbedding,
+  imageSearch,
+  textSearch,
+  detection,
+  classification;
 
-  const AiModelType(this.wire);
-
-  /// Name the server knows the type by.
-  final String wire;
-
-  /// True when exactly one model of the type is in use, the bundled one if no
-  /// other is selected. The other types turn each model on or off.
-  bool get single => this != detection && this != classification;
+  /// One of those that come with the app: it is on or off.
+  bool get builtIn => this != detection && this != classification;
 }
 
-/// A model the user added to the server. Bundled models are not listed.
+/// A model that comes with the app, or one the user added.
 class AiModel {
   const AiModel({
     required this.id,
     required this.name,
     required this.type,
     this.active = false,
+    this.downloaded = false,
   });
 
   final String id;
   final String name;
   final AiModelType type;
 
-  /// Selected, or turned on.
+  /// A bundled one that is on, or one of the user's that runs on every photo.
   final bool active;
+
+  /// Its files are on the phone.
+  final bool downloaded;
 }
 
 class Detection {

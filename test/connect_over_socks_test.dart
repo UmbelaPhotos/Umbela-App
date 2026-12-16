@@ -1,19 +1,21 @@
-import 'package:connectrpc/connect.dart' show Code, ConnectException;
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:cryptography/cryptography.dart'
+    show Ed25519, Signature, SimplePublicKey;
+import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:umbela_app/core/crypto/vault_crypto.dart';
 import 'package:umbela_app/core/data/connect_repositories.dart';
 import 'package:umbela_app/core/network/connect_client.dart';
 import 'package:umbela_app/core/network/tor_proxy_service.dart';
 import 'package:umbela_app/core/security/pairing.dart';
 import 'package:umbela_app/core/security/server_identity.dart';
 import 'package:umbela_app/gen/v1/auth.pb.dart' as auth;
-import 'package:umbela_app/gen/v1/photo.pb.dart' as pb;
+import 'package:umbela_app/gen/v1/sync.pb.dart' as pb;
 
 /// Self-signed, only for this test.
 const _cert = '''
@@ -90,20 +92,28 @@ void main() {
   late HttpServer origin;
   late FakeSocksProxy proxy;
   late PairingData pairing;
-  final seenAuth = <String, String?>{};
-  var unlockCalls = 0;
+  final asked = <String>[];
   late Uint8List serverSecret;
   late Uint8List provenCert;
+  late SimplePublicKey loginKey;
+  final tokens = <String>[];
   final secret = Uint8List.fromList(List.filled(32, 7));
+  final challenge = Uint8List.fromList(List.filled(32, 5));
+  final kek = Uint8List.fromList(List.filled(32, 9));
   final certDer = base64Decode(
     _cert.split('\n').where((l) => !l.startsWith('-')).join(),
   );
 
   setUp(() async {
-    seenAuth.clear();
-    unlockCalls = 0;
+    asked.clear();
     serverSecret = secret;
     provenCert = certDer;
+    tokens.clear();
+    // What `create` leaves on the server: the public half of the login key.
+    final seed = Hmac(sha256, kek).convert(utf8.encode('login')).bytes;
+    loginKey = await (await Ed25519().newKeyPairFromSeed(
+      seed,
+    )).extractPublicKey();
 
     origin = await HttpServer.bindSecure(
       InternetAddress.loopbackIPv4,
@@ -115,7 +125,7 @@ void main() {
     origin.listen((req) async {
       final body = await req.fold<List<int>>([], (a, b) => a..addAll(b));
       final path = req.uri.path;
-      seenAuth[path] = req.headers.value('authorization');
+      asked.add(path);
       req.response.headers.contentType = ContentType('application', 'proto');
       switch (path) {
         case '/umbela.v1.AuthService/Identify':
@@ -128,34 +138,35 @@ void main() {
           req.response.add(
             auth.IdentifyResponse(signature: proof.bytes).writeToBuffer(),
           );
-        case '/umbela.v1.AuthService/Unlock':
-          unlockCalls++;
-          expect(auth.UnlockRequest.fromBuffer(body).kek, List.filled(32, 9));
+        case '/umbela.v1.AuthService/Challenge':
           req.response.add(
-            auth.UnlockResponse(sessionToken: 'tok-1').writeToBuffer(),
+            auth.ChallengeResponse(nonce: challenge).writeToBuffer(),
           );
-        case '/umbela.v1.PhotoService/ListAlbums':
-          if (req.headers.value('authorization') != 'Bearer tok-1') {
-            req.response
-              ..statusCode = 401
-              ..headers.contentType = ContentType.json
-              ..write(
-                jsonEncode({'code': 'unauthenticated', 'message': 'locked'}),
-              );
-          } else {
+        case '/umbela.v1.AuthService/Login':
+          final login = auth.LoginRequest.fromBuffer(body);
+          final ok = await Ed25519().verify(
+            [
+              ...utf8.encode('umbela-login-v1'),
+              ...login.nonce,
+              ...sha256.convert(certDer).bytes,
+            ],
+            signature: Signature(login.signature, publicKey: loginKey),
+          );
+          if (ok) {
             req.response.add(
-              pb.ListAlbumsResponse(
-                albums: [
-                  pb.AlbumSummary(
-                    id: 'a1',
-                    name: 'Family',
-                    photoCount: 3,
-                    encrypted: true,
-                  ),
-                ],
+              auth.LoginResponse(
+                sessionToken: 'the-token',
+                expiresInSeconds: Int64(600),
               ).writeToBuffer(),
             );
+          } else {
+            req.response.statusCode = 403;
+            req.response.headers.contentType = ContentType.json;
+            req.response.write('{"code":"permission_denied"}');
           }
+        case '/umbela.v1.SyncService/Changes':
+          tokens.add(req.headers.value('authorization') ?? '');
+          req.response.add(pb.ChangesResponse().writeToBuffer());
         default:
           req.response.statusCode = 404;
       }
@@ -176,114 +187,59 @@ void main() {
     await proxy.close();
   });
 
-  ConnectClientManager manager(
-    String? Function() token,
-    void Function() onUnauth, {
-    bool Function()? expired,
-  }) => ConnectClientManager(
-    tor: ExternalSocksProxyService(port: proxy.port),
-    sessionToken: token,
-    onUnauthenticated: onUnauth,
-    sessionExpired: expired,
-  );
+  ConnectClientManager manager() =>
+      ConnectClientManager(tor: ExternalSocksProxyService(port: proxy.port));
 
-  test(
-    'unlock goes through SOCKS5 with the .onion name, then Bearer auth works',
-    () async {
-      String? token;
-      var unauth = 0;
-      final client = manager(() => token, () => unauth++);
-      final repo = ConnectAuthRepository(client);
-      final kek = Uint8List.fromList(List.filled(32, 9));
-
-      final res = await repo.unlock(server: pairing, kek: kek);
-      expect(res.sessionToken, 'tok-1');
-      expect(
-        proxy.requestedHosts.every((h) => h == 'abcdefghijklmnop.onion'),
-        isTrue,
-      );
-      // The KEK request carries no token: that is the whole point of the token.
-      expect(seenAuth['/umbela.v1.AuthService/Unlock'], isNull);
-
-      token = res.sessionToken;
-      final albums = await client.photos.listAlbums(pb.ListAlbumsRequest());
-      expect(albums.albums.single.name, 'Family');
-      expect(seenAuth['/umbela.v1.PhotoService/ListAlbums'], 'Bearer tok-1');
-
-      // Server drops the session: the interceptor reports it.
-      token = 'stale';
-      await expectLater(
-        client.photos.listAlbums(pb.ListAlbumsRequest()),
-        throwsA(anything),
-      );
-      expect(unauth, 1);
-      client.close();
-    },
-  );
-
-  test('an expired token is not sent: the app already knows', () async {
-    var unauth = 0;
-    var expired = false;
-    final client = manager(
-      () => 'tok-1',
-      () => unauth++,
-      expired: () => expired,
-    );
+  test('the server is verified through SOCKS5 with the .onion name, and only '
+      'then signed in', () async {
+    final client = manager();
     final repo = ConnectAuthRepository(client);
-    await repo.unlock(
-      server: pairing,
-      kek: Uint8List.fromList(List.filled(32, 9)),
-    );
 
-    await client.photos.listAlbums(pb.ListAlbumsRequest());
-    expect(seenAuth.containsKey('/umbela.v1.PhotoService/ListAlbums'), isTrue);
-
-    seenAuth.clear();
-    expired = true;
-    await expectLater(
-      client.photos.listAlbums(pb.ListAlbumsRequest()),
-      throwsA(
-        isA<ConnectException>().having(
-          (e) => e.code,
-          'code',
-          Code.unauthenticated,
-        ),
-      ),
+    await client.connect(pairing);
+    expect(() => client.sync, throwsStateError);
+    await repo.identify(pairing);
+    expect(
+      proxy.requestedHosts.every((h) => h == 'abcdefghijklmnop.onion'),
+      isTrue,
     );
-    expect(unauth, 1);
-    expect(seenAuth.containsKey('/umbela.v1.PhotoService/ListAlbums'), isFalse);
+    expect(client.hasSession, isFalse);
+    expect(await repo.login(pairing, VaultKeys(kek)), isTrue);
+    await client.sync.changes(pb.ChangesRequest());
+    expect(tokens, ['Bearer the-token']);
+    client.close();
+    expect(client.hasSession, isFalse);
+    expect(() => client.sync, throwsStateError);
+  });
 
-    // Unlocking is how the session comes back: it is never held up.
-    await repo.unlock(
-      server: pairing,
-      kek: Uint8List.fromList(List.filled(32, 9)),
-    );
-    expect(unlockCalls, 2);
+  test('another password is not let in', () async {
+    final client = manager();
+    final repo = ConnectAuthRepository(client);
+    expect(await repo.login(pairing, VaultKeys(Uint8List(32))), isFalse);
+    expect(client.hasSession, isFalse);
     client.close();
   });
 
-  test('an impostor server never receives the KEK', () async {
+  test('an impostor server is asked nothing else', () async {
     serverSecret = Uint8List(32); // not the secret in the QR
-    final client = manager(() => null, () {});
-    final repo = ConnectAuthRepository(client);
+    final client = manager();
 
     await expectLater(
-      repo.unlock(server: pairing, kek: Uint8List(32)),
+      ConnectAuthRepository(client).identify(pairing),
       throwsA(isA<ServerIdentityException>()),
     );
-    expect(unlockCalls, 0);
+    expect(asked, ['/umbela.v1.AuthService/Identify']);
     client.close();
   });
 
   test('a relayed proof, made for another certificate, is rejected', () async {
     provenCert = Uint8List.fromList([1, 2, 3]);
-    final client = manager(() => null, () {});
+    final client = manager();
 
     await expectLater(
-      ConnectAuthRepository(client).unlock(server: pairing, kek: Uint8List(32)),
+      ConnectAuthRepository(client).identify(pairing),
       throwsA(isA<ServerIdentityException>()),
     );
-    expect(unlockCalls, 0);
+    expect(asked, ['/umbela.v1.AuthService/Identify']);
     client.close();
   });
 }

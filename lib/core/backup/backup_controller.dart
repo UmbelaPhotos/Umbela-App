@@ -48,8 +48,7 @@ class BackupState {
 }
 
 /// Sends the phone's photos (existing and new) to the vault, only on Wi-Fi.
-/// It works while the app is open and unlocked: the vault only accepts
-/// uploads with a live session.
+/// It works while the app is open and unlocked: the photos are encrypted here.
 class BackupController extends Notifier<BackupState> {
   /// Photos handled per round trip to the server.
   static const _batch = 20;
@@ -72,7 +71,6 @@ class BackupController extends Notifier<BackupState> {
     _data = const BackupData();
     ref.onDispose(_stopWatching);
     // Unlocking (and relocking) is the cue to start (or stop).
-    // A renewed token is not a new unlock, so only the change matters.
     ref.listen(unlockedProvider, (_, unlocked) {
       if (unlocked) unawaited(sync());
     });
@@ -149,18 +147,14 @@ class BackupController extends Notifier<BackupState> {
       debugPrint('backup failed: $e\n$st');
       if (!ref.mounted) return;
       state = BackupState(
-        error: _isAuth(e) ? null : _why(e),
-        status: _isAuth(e)
-            ? BackupStatus.waitingForServer
-            : BackupStatus.failed,
+        error: _why(e),
+        status: BackupStatus.failed,
         pending: state.pending,
         sent: state.sent,
       );
       // A dropped circuit is normal over Tor: try again in a minute.
-      if (!_isAuth(e)) {
-        _retry?.cancel();
-        _retry = Timer(const Duration(minutes: 1), sync);
-      }
+      _retry?.cancel();
+      _retry = Timer(const Duration(minutes: 1), sync);
     } finally {
       _running = false;
     }
@@ -177,14 +171,11 @@ class BackupController extends Notifier<BackupState> {
     return e.toString();
   }
 
-  bool _isAuth(Object e) =>
-      e is ConnectException && e.code == Code.unauthenticated;
-
   bool _canGo(String profile) =>
       ref.mounted &&
       _profile == profile &&
       _data.enabled &&
-      ref.read(sessionTokenProvider) != null;
+      ref.read(unlockedProvider);
 
   Future<void> _pass(String profile) async {
     if (!_canGo(profile)) {
@@ -247,11 +238,12 @@ class BackupController extends Notifier<BackupState> {
               data: await entry.value.file.readAsBytes(),
               filename: p.filename,
               takenAt: p.takenAt,
+              versions: p.versions,
             );
             if (ok) sent++;
           } on ConnectException catch (e) {
             // This file is not accepted: skip it for good. Anything else
-            // (network, locked vault) stops the pass and is retried.
+            // (network, locked app) stops the pass and is retried.
             if (e.code != Code.invalidArgument) rethrow;
           }
         }

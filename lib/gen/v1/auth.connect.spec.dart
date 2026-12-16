@@ -4,14 +4,13 @@
 //
 
 import "package:connectrpc/connect.dart" as connect;
-
 import "auth.pb.dart" as v1auth;
 
 abstract final class AuthService {
   /// Fully-qualified name of the AuthService service.
   static const name = 'umbela.v1.AuthService';
 
-  /// Prueba la posesión del secreto del servidor (QR)[cite: 11]
+  /// Prueba la posesión del secreto del servidor (QR)
   static const identify = connect.Spec(
     '/$name/Identify',
     connect.StreamType.unary,
@@ -19,28 +18,20 @@ abstract final class AuthService {
     v1auth.IdentifyResponse.new,
   );
 
-  /// Entrega la KEK, desbloquea la RAM y genera el token de sesión[cite: 11]
-  static const unlock = connect.Spec(
-    '/$name/Unlock',
+  /// Número al azar que la app firma para entrar
+  static const challenge = connect.Spec(
+    '/$name/Challenge',
     connect.StreamType.unary,
-    v1auth.UnlockRequest.new,
-    v1auth.UnlockResponse.new,
+    v1auth.ChallengeRequest.new,
+    v1auth.ChallengeResponse.new,
   );
 
-  /// Consulta el estado del Vault y la expiración del token
-  static const getStatus = connect.Spec(
-    '/$name/GetStatus',
+  /// Comprueba la firma y entrega el token de sesión
+  static const login = connect.Spec(
+    '/$name/Login',
     connect.StreamType.unary,
-    v1auth.GetStatusRequest.new,
-    v1auth.GetStatusResponse.new,
-  );
-
-  /// Fuerza el bloqueo inmediato del Vault y destruye tokens en RAM
-  static const lock = connect.Spec(
-    '/$name/Lock',
-    connect.StreamType.unary,
-    v1auth.LockRequest.new,
-    v1auth.LockResponse.new,
+    v1auth.LoginRequest.new,
+    v1auth.LoginResponse.new,
   );
 
   /// Botón de pánico: apaga el servidor
@@ -49,13 +40,5 @@ abstract final class AuthService {
     connect.StreamType.unary,
     v1auth.ShutdownRequest.new,
     v1auth.ShutdownResponse.new,
-  );
-
-  /// Autodestrucción: borra las llaves de la bóveda, las fotos ya no se pueden recuperar
-  static const selfDestruct = connect.Spec(
-    '/$name/SelfDestruct',
-    connect.StreamType.unary,
-    v1auth.SelfDestructRequest.new,
-    v1auth.SelfDestructResponse.new,
   );
 }

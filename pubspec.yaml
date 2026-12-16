@@ -12,6 +12,7 @@ dependencies:
   connectrpc: ^2.0.1
   crypto: ^3.0.8
   cryptography: ^2.9.0
+  cryptography_flutter: ^2.3.4
   ffi: ^2.2.0
   fixnum: ^1.1.1
   flutter:
@@ -19,6 +20,7 @@ dependencies:
   flutter_blurhash: ^0.9.1
   flutter_foreground_task: ^11.0.3
   flutter_map: ^8.4.0
+  flutter_onnxruntime: ^1.10.0
   flutter_riverpod: ^3.4.3
   flutter_secure_storage: ^11.2.0
   go_router: ^18.1.1
@@ -43,6 +45,9 @@ dependency_overrides:
   protobuf: ^6.1.0
   tor:
     path: third_party/tor
+  # Patched by tool/sync_map_plugin.sh so the map tiles are cached encrypted.
+  vector_map_tiles:
+    path: third_party/vector_map_tiles
   vector_tile: ^4.0.0
 
 dev_dependencies:

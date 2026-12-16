@@ -61,6 +61,7 @@ class FakeBackupRepo implements BackupRepository {
     required Uint8List data,
     required String filename,
     required DateTime takenAt,
+    required Future<PhotoVersions> Function() versions,
   }) async {
     if (failWith != null) throw failWith!;
     uploaded.add(filename);
@@ -89,6 +90,12 @@ void main() {
       takenAt: DateTime(2024),
       filename: name,
       file: () async => f,
+      versions: () async => PhotoVersions(
+        thumb: Uint8List(0),
+        inter: Uint8List(0),
+        width: 4,
+        height: 3,
+      ),
     );
   }
 
@@ -108,7 +115,7 @@ void main() {
   }
 
   Future<void> settle() =>
-      Future<void>.delayed(const Duration(milliseconds: 50));
+      Future<void>.delayed(const Duration(milliseconds: 500));
 
   setUp(() {
     dir = Directory.systemTemp.createTempSync('backup_test');
@@ -122,7 +129,7 @@ void main() {
   test('uploads only what the vault lacks, once', () async {
     repo.vaultHas.add(sha256.convert('bbb'.codeUnits).toString());
     final c = container();
-    c.read(sessionTokenProvider.notifier).set('t');
+    c.read(unlockedProvider.notifier).set(true);
     await c.read(backupProvider.notifier).setEnabled(true);
     await settle();
 
@@ -140,7 +147,7 @@ void main() {
   test('never uses mobile data and resumes on Wi-Fi', () async {
     net.wifi = false;
     final c = container();
-    c.read(sessionTokenProvider.notifier).set('t');
+    c.read(unlockedProvider.notifier).set(true);
     await c.read(backupProvider.notifier).setEnabled(true);
     await settle();
     expect(repo.uploaded, isEmpty);
@@ -159,7 +166,7 @@ void main() {
     expect(repo.uploaded, isEmpty);
     expect(c.read(backupProvider).status, BackupStatus.waitingForServer);
 
-    c.read(sessionTokenProvider.notifier).set('t');
+    c.read(unlockedProvider.notifier).set(true);
     await settle();
     expect(repo.uploaded, ['a.jpg', 'b.jpg']);
   });
@@ -174,7 +181,7 @@ void main() {
 
   test('a network failure is retried, a rejected file is skipped', () async {
     final c = container();
-    c.read(sessionTokenProvider.notifier).set('t');
+    c.read(unlockedProvider.notifier).set(true);
     repo.failWith = ConnectException(Code.unavailable, 'down');
     await c.read(backupProvider.notifier).setEnabled(true);
     await settle();

@@ -1,0 +1,25 @@
+name: tests
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.8
+          cache: true
+
+      - name: Tor plugin and map library
+        run: tool/sync_tor_plugin.sh
+
+      - run: flutter pub get
+
+      - name: Test
+        run: flutter test --dart-define=USE_MOCK=true

@@ -1,6 +1,6 @@
 // This is a generated file - do not edit.
 //
-// Generated from v1/photo.proto.
+// Generated from v1/sync.proto.
 
 // @dart = 3.3
 

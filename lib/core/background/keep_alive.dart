@@ -103,7 +103,7 @@ final keepAliveControllerProvider = Provider<void>((ref) {
   String? shown;
 
   Future<void> apply() async {
-    final unlocked = ref.read(sessionTokenProvider) != null;
+    final unlocked = ref.read(unlockedProvider);
     final uploading = ref.read(backupProvider).status == BackupStatus.uploading;
     final want = !unlocked
         ? null
@@ -117,7 +117,7 @@ final keepAliveControllerProvider = Provider<void>((ref) {
     }
   }
 
-  ref.listen(sessionTokenProvider, (_, _) => apply());
+  ref.listen(unlockedProvider, (_, _) => apply());
   ref.listen(backupProvider.select((s) => s.status), (_, _) => apply());
   ref.onDispose(() => keep.stop());
   apply();

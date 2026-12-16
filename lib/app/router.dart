@@ -23,20 +23,16 @@ Page<void> _tab(GoRouterState s, Widget child) =>
     NoTransitionPage(key: s.pageKey, child: child);
 
 final routerProvider = Provider<GoRouter>((ref) {
-  // Locked (token cleared) always lands on /login; unlocked never stays there.
+  // Locked always lands on /login; unlocked never stays there.
   final refresh = ValueNotifier<int>(0);
-  ref.listen(sessionTokenProvider, (_, _) => refresh.value++);
-  ref.listen(pendingUnlockProvider, (_, _) => refresh.value++);
+  ref.listen(unlockedProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
   final router = GoRouter(
     initialLocation: '/login',
     refreshListenable: refresh,
     redirect: (context, state) {
-      // A pending unlock (phone verified, server still connecting) is let in.
-      final unlocked =
-          ref.read(sessionTokenProvider) != null ||
-          ref.read(pendingUnlockProvider);
+      final unlocked = ref.read(unlockedProvider);
       final atLogin = state.matchedLocation == '/login';
       // Pairing happens before unlocking, so /scan is open while locked.
       if (!unlocked) {

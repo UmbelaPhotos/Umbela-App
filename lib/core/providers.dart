@@ -1,73 +1,53 @@
 import 'dart:async';
+import 'dart:io' show Directory;
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
+import 'package:path_provider/path_provider.dart';
 import 'package:vector_map_tiles/vector_map_tiles.dart' show Style;
 
+import 'activity.dart';
+import 'ai/ai_engine.dart';
+import 'ai/model_store.dart';
+import 'backup/gallery.dart' show ConnectivityNetworkGate;
+import 'crypto/vault_crypto.dart';
 import 'data/connect_repositories.dart';
+import 'data/library_repositories.dart';
 import 'data/mock_repositories.dart';
 import 'data/models.dart';
 import 'data/repositories.dart';
+import 'library/library.dart';
+import 'library/library_db.dart';
+import 'map/tile_storage.dart';
 import 'map/tor_map_style.dart';
 import 'network/connect_client.dart';
 import 'network/tor_proxy_service.dart';
 import 'security/kek_deriver.dart';
 import 'security/pairing.dart';
+import 'security/profile.dart';
 import 'security/security_controller.dart';
 import 'storage/secure_storage.dart';
-import 'storage/cache_codecs.dart';
 import 'storage/encrypted_cache.dart';
-import 'storage/timeline_cache.dart';
 
-/// `--dart-define=USE_MOCK=false` switches to the real Connect repositories.
-const useMock = bool.fromEnvironment('USE_MOCK', defaultValue: true);
+/// `--dart-define=USE_MOCK=true` switches to demo data, with no server.
+const useMock = bool.fromEnvironment('USE_MOCK');
 
 /// `--dart-define=TOR_EXTERNAL=true` uses a SOCKS5 proxy at 127.0.0.1:9050
 /// instead of the embedded Arti client (emulator development).
 const torExternal = bool.fromEnvironment('TOR_EXTERNAL', defaultValue: false);
 
-/// Session token, RAM only. Null means the vault is locked.
-class SessionTokenNotifier extends Notifier<String?> {
+/// True while the profile is open: the phone accepted the user and has the
+/// KEK. The server is not asked; it is caught up with behind the screen.
+class UnlockedNotifier extends Notifier<bool> {
   @override
-  String? build() => null;
+  bool build() => false;
 
-  void set(String token) => state = token;
-  void clear() => state = null;
+  void set(bool value) => state = value;
 }
 
-final sessionTokenProvider = NotifierProvider<SessionTokenNotifier, String?>(
-  SessionTokenNotifier.new,
-);
-
-/// True while there is a token. Unlike the token, it does not change when the
-/// session is renewed, so what depends on it is not rebuilt every 10 minutes.
-final unlockedProvider = Provider<bool>(
-  (ref) => ref.watch(sessionTokenProvider.select((t) => t != null)),
-);
-
-/// When the token stops working; null if the server did not say.
-class SessionExpiryNotifier extends Notifier<DateTime?> {
-  @override
-  DateTime? build() => null;
-
-  void set(DateTime? at) => state = at;
-}
-
-final sessionExpiryProvider =
-    NotifierProvider<SessionExpiryNotifier, DateTime?>(
-      SessionExpiryNotifier.new,
-    );
-
-/// Counts the times the server refused the token: the cue to unlock again.
-class SessionExpiredNotifier extends Notifier<int> {
-  @override
-  int build() => 0;
-
-  void bump() => state++;
-}
-
-final sessionExpiredProvider = NotifierProvider<SessionExpiredNotifier, int>(
-  SessionExpiredNotifier.new,
+final unlockedProvider = NotifierProvider<UnlockedNotifier, bool>(
+  UnlockedNotifier.new,
 );
 
 final secureStoreProvider = Provider<SecureStore>((_) => SecureStore());
@@ -166,21 +146,6 @@ final holdUnlockProvider = NotifierProvider<HoldUnlockNotifier, bool>(
 final connectClientProvider = Provider<ConnectClientManager>((ref) {
   final manager = ConnectClientManager(
     tor: ref.watch(torProxyProvider),
-    sessionToken: () => ref.read(sessionTokenProvider),
-    // Known from the Unlock reply: no need to ask the server about it.
-    sessionExpired: () {
-      final at = ref.read(sessionExpiryProvider);
-      return at != null && !DateTime.now().isBefore(at);
-    },
-    onUnauthenticated: () {
-      if (ref.read(sessionTokenProvider) == null) return;
-      // With the KEK on the phone, unlock again behind the screen; without
-      // it the router shows login.
-      final renew = ref.read(securityProvider).value?.kekStored == true;
-      if (renew) ref.read(pendingUnlockProvider.notifier).set(true);
-      ref.read(sessionTokenProvider.notifier).clear();
-      if (renew) ref.read(sessionExpiredProvider.notifier).bump();
-    },
     onReachable: (v) => ref.read(serverReachableProvider.notifier).set(v),
   );
   // Leaving a profile drops its connection; pairing keeps the one that just
@@ -192,6 +157,104 @@ final connectClientProvider = Provider<ConnectClientManager>((ref) {
   return manager;
 });
 
+/// Counts the changes to the local library: what shows it loads again.
+class LibraryRevisionNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}
+
+final libraryRevisionProvider = NotifierProvider<LibraryRevisionNotifier, int>(
+  LibraryRevisionNotifier.new,
+);
+
+/// Reaches [server]: Tor with the profile's bridges, this phone's key for the
+/// onion, and the check that it is the paired one. [read] is a `ref.read`.
+Future<void> reachServer(
+  T Function<T>(ProviderListenable<T> provider) read,
+  PairingData server, {
+  Profile? profile,
+  Uint8List? clientAuth,
+}) async {
+  final tor = read(torProxyProvider);
+  final client = read(connectClientProvider);
+  if (!useMock && client.isVerified(server)) return;
+  final security = await read(securityProvider.future);
+  if (await tor.applyBridges(security.bridgesFor(profile)) && !useMock) {
+    // The old connection went through the Tor that was just stopped.
+    client.close();
+  }
+  await tor.start();
+  if (clientAuth != null) await tor.authorizeOnion(server.onion, clientAuth);
+  await read(authRepositoryProvider).identify(server);
+}
+
+/// The models, shared by every profile: they hold nothing of the user.
+final aiEngineProvider = Provider<AiEngine>((ref) {
+  final network = ConnectivityNetworkGate();
+  return OnnxAiEngine(
+    ModelStore(
+      folder: () async =>
+          Directory('${(await getApplicationSupportDirectory()).path}/models'),
+      mayDownload: () => network.allowed,
+      activity: ref.read(activityProvider.notifier),
+    ),
+  );
+});
+
+/// The active profile's library. Null in mock mode and while locked.
+final libraryProvider = FutureProvider<Library?>((ref) async {
+  if (useMock) return null;
+  final id = ref.watch(activeProfileIdProvider);
+  if (!ref.watch(unlockedProvider) || id == null) return null;
+  final security = ref.read(securityProvider.notifier);
+  final profile = ref.read(securityProvider).value!.active!;
+  final client = ref.read(connectClientProvider);
+  final kek = await security.readKek(id);
+  if (kek == null) return null;
+  final keys = VaultKeys(kek);
+  kek.fillRange(0, kek.length, 0);
+  final library = Library(
+    db: LibraryDb(
+      await security.libraryFile(id),
+      await security.libraryKey(id),
+    ),
+    keys: keys,
+    ai: ref.read(aiEngineProvider),
+    modelsFolder: Directory(
+      '${(await security.libraryFile(id)).parent.path}/models',
+    ),
+    activity: ref.read(activityProvider.notifier),
+    server: () async {
+      await reachServer(
+        ref.read,
+        profile.pairing,
+        profile: profile,
+        clientAuth: await security.readClientAuth(id),
+      );
+      if (!client.hasSession &&
+          !await ref
+              .read(authRepositoryProvider)
+              .login(profile.pairing, keys)) {
+        // Not the password of this server.
+        throw VaultCryptoException();
+      }
+      return client.sync;
+    },
+    onChanged: () {
+      if (ref.mounted) ref.read(libraryRevisionProvider.notifier).bump();
+    },
+  );
+  // Closed, and its keys wiped, when the profile locks or changes.
+  if (ref.mounted) {
+    ref.onDispose(library.close);
+  } else {
+    library.close();
+  }
+  return library;
+});
+
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => useMock
       ? MockAuthRepository()
@@ -201,42 +264,42 @@ final authRepositoryProvider = Provider<AuthRepository>(
 final photoRepositoryProvider = Provider<PhotoRepository>(
   (ref) => useMock
       ? MockPhotoRepository()
-      : ConnectPhotoRepository(ref.watch(connectClientProvider)),
+      : LibraryPhotoRepository(ref.watch(libraryProvider.future)),
 );
 
 final backupRepositoryProvider = Provider<BackupRepository>(
   (ref) => useMock
       ? MockBackupRepository()
-      : ConnectBackupRepository(ref.watch(connectClientProvider)),
+      : LibraryBackupRepository(ref.watch(libraryProvider.future)),
 );
 
 final peopleRepositoryProvider = Provider<PeopleRepository>(
   (ref) => useMock
       ? MockPeopleRepository()
-      : ConnectPeopleRepository(ref.watch(connectClientProvider)),
+      : LibraryPeopleRepository(ref.watch(libraryProvider.future)),
 );
 
 final albumRepositoryProvider = Provider<AlbumRepository>(
   (ref) => useMock
       ? MockAlbumRepository()
-      : ConnectAlbumRepository(ref.watch(connectClientProvider)),
+      : LibraryAlbumRepository(ref.watch(libraryProvider.future)),
 );
 
 final placeRepositoryProvider = Provider<PlaceRepository>(
   (ref) => useMock
       ? MockPlaceRepository()
-      : ConnectPlaceRepository(ref.watch(connectClientProvider)),
+      : LibraryPlaceRepository(ref.watch(libraryProvider.future)),
 );
 
 final aiRepositoryProvider = Provider<AiRepository>(
   (ref) => useMock
       ? MockAiRepository()
-      : ConnectAiRepository(ref.watch(connectClientProvider)),
+      : LibraryAiRepository(ref.watch(libraryProvider.future)),
 );
 
-/// The active profile's encrypted cache. Null in mock mode, with no profile,
-/// and while the key is out of reach (locked with biometrics): the app then
-/// simply goes to the server.
+/// The active profile's encrypted cache of images. Null in mock mode, with no
+/// profile, and while the key is out of reach (locked with biometrics): the app
+/// then simply goes to the server.
 final appCacheProvider = FutureProvider<AppCache?>((ref) async {
   if (useMock) return null;
   final id = ref.watch(activeProfileIdProvider);
@@ -263,138 +326,44 @@ Future<AppCache?> _appCache(Ref ref) async {
   }
 }
 
+final tileStorageProvider = Provider<TileStorage>(
+  (ref) => TileStorage(() async => (await _appCache(ref))?.tiles),
+);
+
 final cacheSizeProvider = FutureProvider.autoDispose<int>(
   (ref) async => await (await _appCache(ref))?.size() ?? 0,
 );
 
-final timelineCacheProvider = Provider<TimelineCache>(
-  (ref) => TimelineCache(() async => (await _appCache(ref))?.timeline),
-);
-
-class _Fresh {
-  final seen = <String>{};
-  final latest = <String, Object?>{};
-  final generation = <String, int>{};
-}
-
-final _freshProvider = Provider<_Fresh>((ref) {
-  ref.watch(activeProfileIdProvider);
-  return _Fresh();
-});
-
-/// The first time [name] is asked for in a session it is answered from disk at
-/// once, and the server is asked behind it: when it answers, the provider
-/// builds again with that. Every later ask (a pull to refresh, a change the
-/// user made) goes straight to the server.
-Future<T> _cachedFirst<T>(
-  Ref ref,
-  String name,
-  Future<T> Function() fetch,
-  CacheCodec<T> codec,
-) async {
-  final fresh = ref.read(_freshProvider);
-  final latest = fresh.latest.remove(name);
-  if (latest != null) return latest as T;
-  final generation = fresh.generation[name] = (fresh.generation[name] ?? 0) + 1;
-  final data = (await _appCache(ref))?.data;
-
-  Future<T> load() async {
-    final value = await fetch();
-    if (data != null) unawaited(data.writeJson(name, codec.encode(value)));
-    return value;
-  }
-
-  if (data != null && fresh.seen.add(name)) {
-    final raw = await data.readJson(name);
-    if (raw != null) {
-      try {
-        final hit = codec.decode(raw);
-        unawaited(_refreshLater(ref, fresh, name, generation, load));
-        return hit;
-      } catch (_) {}
-    }
-  }
-  return load();
-}
-
-/// Asks the server until it answers (Tor may still be starting), unless the
-/// provider was built again meanwhile.
-Future<void> _refreshLater<T>(
-  Ref ref,
-  _Fresh fresh,
-  String name,
-  int generation,
-  Future<T> Function() load,
-) async {
-  var wait = const Duration(seconds: 2);
-  while (ref.mounted && fresh.generation[name] == generation) {
-    if (ref.read(sessionTokenProvider) != null) {
-      try {
-        final value = await load();
-        if (!ref.mounted || fresh.generation[name] != generation) return;
-        fresh.latest[name] = value;
-        ref.invalidateSelf();
-        return;
-      } catch (_) {}
-    }
-    await Future<void>.delayed(wait);
-    if (wait < const Duration(seconds: 30)) wait *= 2;
-  }
-}
-
-/// True between "the phone accepted the user" (biometrics, or nothing when
-/// they are off) and "the server accepted the KEK". The app is already usable
-/// in that window, on cached data, while Tor starts in the background.
-class PendingUnlockNotifier extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void set(bool value) => state = value;
-}
-
-final pendingUnlockProvider = NotifierProvider<PendingUnlockNotifier, bool>(
-  PendingUnlockNotifier.new,
-);
-
 final peopleProvider = FutureProvider<List<Person>>((ref) {
-  final repo = ref.watch(peopleRepositoryProvider);
-  return _cachedFirst(ref, 'people', repo.list, listOf(personCodec));
+  ref.watch(libraryRevisionProvider);
+  return ref.watch(peopleRepositoryProvider).list();
 });
 
 final personDetailsProvider = FutureProvider.family<PersonDetails, String>((
   ref,
   id,
 ) {
-  final repo = ref.watch(peopleRepositoryProvider);
-  return _cachedFirst(
-    ref,
-    'person/$id',
-    () => repo.details(id),
-    personDetailsCodec,
-  );
+  ref.watch(libraryRevisionProvider);
+  return ref.watch(peopleRepositoryProvider).details(id);
 });
 
-/// The photos in the trash. Always asked to the server, never cached.
-final trashProvider = FutureProvider<List<TrashedPhoto>>(
-  (ref) => ref.watch(photoRepositoryProvider).trash(),
-);
+/// The photos in the trash.
+final trashProvider = FutureProvider<List<TrashedPhoto>>((ref) {
+  ref.watch(libraryRevisionProvider);
+  return ref.watch(photoRepositoryProvider).trash();
+});
 
 final albumsProvider = FutureProvider<List<Album>>((ref) {
-  final repo = ref.watch(albumRepositoryProvider);
-  return _cachedFirst(ref, 'albums', repo.list, listOf(albumCodec));
+  ref.watch(libraryRevisionProvider);
+  return ref.watch(albumRepositoryProvider).list();
 });
 
 final albumPhotosProvider = FutureProvider.family<List<Photo>, String>((
   ref,
   id,
 ) {
-  final repo = ref.watch(albumRepositoryProvider);
-  return _cachedFirst(
-    ref,
-    'album/$id/photos',
-    () => repo.photos(id),
-    listOf(photoCodec),
-  );
+  ref.watch(libraryRevisionProvider);
+  return ref.watch(albumRepositoryProvider).photos(id);
 });
 
 /// Covers the user just picked, shown at once while the server confirms.
@@ -447,8 +416,8 @@ final thumbnailProvider = FutureProvider.family<Uint8List, String>((
 });
 
 final placesProvider = FutureProvider<List<Place>>((ref) {
-  final repo = ref.watch(placeRepositoryProvider);
-  return _cachedFirst(ref, 'places', repo.list, listOf(placeCodec));
+  ref.watch(libraryRevisionProvider);
+  return ref.watch(placeRepositoryProvider).list();
 });
 
 /// The photos of some places; [ids] are place ids joined with commas.
@@ -456,37 +425,54 @@ final placePhotosProvider = FutureProvider.family<List<Photo>, String>((
   ref,
   ids,
 ) {
-  final repo = ref.watch(placeRepositoryProvider);
-  return _cachedFirst(
-    ref,
-    'place/$ids/photos',
-    () => repo.photos(ids.split(',')),
-    listOf(photoCodec),
-  );
+  ref.watch(libraryRevisionProvider);
+  return ref.watch(placeRepositoryProvider).photos(ids.split(','));
 });
 
 /// Map style and tiles from OpenFreeMap through Tor. Null in mock mode: the
 /// Places tab then keeps the drawn grid and never touches the network.
 final mapStyleProvider = FutureProvider<Style?>(
-  (ref) => useMock ? null : loadTorMapStyle(ref.watch(torProxyProvider)),
+  (ref) async => useMock
+      ? null
+      : await loadTorMapStyle(
+          ref.watch(torProxyProvider),
+          Directory('${(await getApplicationSupportDirectory()).path}/map'),
+        ),
 );
 
 final photoDetailsProvider = FutureProvider.family<PhotoDetails, String>((
   ref,
   id,
 ) {
-  final repo = ref.watch(photoRepositoryProvider);
-  return _cachedFirst(
-    ref,
-    'photo/$id',
-    () => repo.details(id),
-    photoDetailsCodec,
-  );
+  ref.watch(libraryRevisionProvider);
+  return ref.watch(photoRepositoryProvider).details(id);
 });
 
+/// The photos picked in the timeline; empty while not selecting.
+class SelectionNotifier extends Notifier<Set<String>> {
+  @override
+  Set<String> build() {
+    // Locking or changing profile ends the selection.
+    ref.watch(unlockedProvider);
+    ref.watch(activeProfileIdProvider);
+    return const {};
+  }
+
+  void toggle(String id) =>
+      state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
+
+  void clear() => state = const {};
+}
+
+final selectionProvider = NotifierProvider<SelectionNotifier, Set<String>>(
+  SelectionNotifier.new,
+);
+
 final aiModelsProvider = FutureProvider<List<AiModel>>((ref) {
-  final repo = ref.watch(aiRepositoryProvider);
-  return _cachedFirst(ref, 'models', repo.models, listOf(aiModelCodec));
+  ref.watch(libraryRevisionProvider);
+  // Asked again when a download starts or ends.
+  ref.watch(activityProvider.select((a) => a[Activity.model]?.ids.join(',')));
+  return ref.watch(aiRepositoryProvider).models();
 });
 
 /// Search by what the photos show. [people] are person ids joined with commas.
