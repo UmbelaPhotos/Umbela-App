@@ -40,7 +40,7 @@ Umbela is the app for [Umbela Server](https://github.com/umbela-photos/umbela-se
 
 1. Set up [Umbela Server](https://github.com/umbela-photos/umbela-server) on your computer.
 2. There, run `umbela-cli pair` and scan the QR code with the app.
-3. Run `umbela-cli start`.
+3. Run `umbela-cli start` (or `umbela-cli startup` to have it start every time you log in; if you use it, don't run `start` too).
 4. In the app, type the username and password of your Vault.
 
 The first connection can take a while: Tor has to build its circuits.

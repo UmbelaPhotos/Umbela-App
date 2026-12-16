@@ -40,6 +40,9 @@ jobs:
           if [ -n "$KEYSTORE" ]; then
             echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
             echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "::error::No ANDROID_KEYSTORE secret. A release signed with a throwaway key could never be updated."
+            exit 1
           else
             echo "::warning::No ANDROID_KEYSTORE secret. The APKs will be signed with a throwaway debug key and will not install as updates of other releases."
           fi
